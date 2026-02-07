@@ -24,7 +24,6 @@ function AppWrapper() {
   const [loading, setLoading] = useState(true);
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [showDepositModal, setShowDepositModal] = useState(false);
-  const [depositMode, setDepositMode] = useState('deposit');
 
   useEffect(() => {
     // Initialize Telegram WebApp
@@ -86,12 +85,6 @@ function AppWrapper() {
   };
 
   const handleDepositClick = () => {
-    setDepositMode('deposit');
-    setShowDepositModal(true);
-  };
-
-  const handleWithdrawClick = () => {
-    setDepositMode('withdraw');
     setShowDepositModal(true);
   };
 
