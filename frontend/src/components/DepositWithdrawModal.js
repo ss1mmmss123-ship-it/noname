@@ -6,7 +6,7 @@ import { X, DollarSign, TrendingUp, TrendingDown } from 'lucide-react';
 import { toast } from 'sonner';
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
-const API = `${BACKEND_URL}/api`;
+const API = ` USDT{BACKEND_URL}/api`;
 
 function DepositWithdrawModal({ isOpen, onClose, mode = 'deposit' }) {
   const { user } = useContext(AppContext);
@@ -28,7 +28,7 @@ function DepositWithdrawModal({ isOpen, onClose, mode = 'deposit' }) {
     }
 
     if (mode === 'deposit' && numAmount < 1) {
-      toast.error('Minimum deposit is $1.00');
+      toast.error('Minimum deposit is 1 USDT.00');
       return;
     }
 
@@ -36,7 +36,7 @@ function DepositWithdrawModal({ isOpen, onClose, mode = 'deposit' }) {
 
     try {
       const endpoint = mode === 'deposit' ? '/balance/deposit' : '/balance/withdraw';
-      const response = await axios.post(`${API}${endpoint}`, {
+      const response = await axios.post(` USDT{API} USDT{endpoint}`, {
         telegram_id: user.telegram_id,
         amount: numAmount
       });
@@ -44,8 +44,8 @@ function DepositWithdrawModal({ isOpen, onClose, mode = 'deposit' }) {
       if (response.data.success) {
         toast.success(
           mode === 'deposit' 
-            ? `Deposited $${numAmount.toFixed(2)}` 
-            : `Withdrew $${numAmount.toFixed(2)}`
+            ? `Deposited  USDT USDT{numAmount.toFixed(2)}` 
+            : `Withdrew  USDT USDT{numAmount.toFixed(2)}`
         );
         setAmount('');
         onClose(true); // Pass true to indicate success
@@ -77,7 +77,7 @@ function DepositWithdrawModal({ isOpen, onClose, mode = 'deposit' }) {
           animate={{ opacity: 1, scale: 1 }}
           exit={{ opacity: 0, scale: 0.9 }}
           className="relative bg-[var(--surface)] border-2 border-[var(--border)] rounded-2xl p-6 max-w-md w-full shadow-2xl"
-          data-testid={`${mode}-modal`}
+          data-testid={` USDT{mode}-modal`}
         >
           {/* Close Button */}
           <button
@@ -120,9 +120,9 @@ function DepositWithdrawModal({ isOpen, onClose, mode = 'deposit' }) {
                   key={value}
                   onClick={() => handleQuickAmount(value)}
                   className="py-2 px-3 bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-[var(--text-primary)] rounded-lg font-semibold transition-all text-sm"
-                  data-testid={`quick-amount-${value}`}
+                  data-testid={`quick-amount- USDT{value}`}
                 >
-                  ${value}
+                   USDT{value}
                 </button>
               ))}
             </div>
@@ -150,7 +150,7 @@ function DepositWithdrawModal({ isOpen, onClose, mode = 'deposit' }) {
               />
             </div>
             {mode === 'deposit' && (
-              <p className="text-xs text-[var(--text-secondary)] mt-1">Minimum: $1.00</p>
+              <p className="text-xs text-[var(--text-secondary)] mt-1">Minimum: 1 USDT.00</p>
             )}
           </div>
 
