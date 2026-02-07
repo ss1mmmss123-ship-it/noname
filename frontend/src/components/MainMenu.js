@@ -70,12 +70,21 @@ function MainMenu() {
         className="space-y-4 w-full max-w-xs">
         
         <button
-          data-testid="play-button"
+          data-testid="play-free-button"
           onClick={() => navigate('/matchmaking')}
           className="game-button w-full py-4 text-base flex items-center justify-center gap-3"
         >
           <Crown size={20} />
-          <span>Play Game</span>
+          <span>Play Free Game</span>
+        </button>
+
+        <button
+          data-testid="play-staked-button"
+          onClick={() => setShowStakeModal(true)}
+          className="w-full py-4 px-6 bg-gradient-to-r from-[var(--secondary)] to-[var(--secondary-hover)] text-white rounded-full font-bold transition-all flex items-center justify-center gap-3 shadow-lg border border-[var(--secondary)]/30 hover:scale-105 active:scale-95"
+        >
+          <Target size={20} />
+          <span>Play for Stakes</span>
         </button>
 
         <button
