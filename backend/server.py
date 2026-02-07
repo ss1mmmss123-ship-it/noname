@@ -643,29 +643,29 @@ async def join_staked_matchmaking(request: StakedMatchmakingRequest):
         
         success1, msg1, _ = await balance_mgr.lock_stake(opponent_id, stake_amount, game_id)
         if not success1:
-            logger.error(f\"Failed to lock stake for player 1: {msg1}\")
+            logger.error(f"Failed to lock stake for player 1: {msg1}")
             # Return opponent to queue
             if stake_amount not in staked_queues:
                 staked_queues[stake_amount] = []
             staked_queues[stake_amount].append(opponent_id)
-            raise HTTPException(status_code=400, detail=\"Opponent no longer has sufficient balance\")
+            raise HTTPException(status_code=400, detail="Opponent no longer has sufficient balance")
         
         success2, msg2, _ = await balance_mgr.lock_stake(telegram_id, stake_amount, game_id)
         if not success2:
-            logger.error(f\"Failed to lock stake for player 2: {msg2}\")
+            logger.error(f"Failed to lock stake for player 2: {msg2}")
             # Refund player 1
-            await balance_mgr.deposit(opponent_id, stake_amount, f\"Stake refund for cancelled match {game_id}\")
+            await balance_mgr.deposit(opponent_id, stake_amount, f"Stake refund for cancelled match {game_id}")
             raise HTTPException(status_code=400, detail=msg2)
         
         # Create game
-        user1 = await db.users.find_one({\"telegram_id\": opponent_id}, {\"_id\": 0})
-        user2 = await db.users.find_one({\"telegram_id\": telegram_id}, {\"_id\": 0})
+        user1 = await db.users.find_one({"telegram_id": opponent_id}, {"_id": 0})
+        user2 = await db.users.find_one({"telegram_id": telegram_id}, {"_id": 0})
         
         if not user1 or not user2:
             # Refund both
-            await balance_mgr.deposit(opponent_id, stake_amount, f\"Refund for {game_id}\")
-            await balance_mgr.deposit(telegram_id, stake_amount, f\"Refund for {game_id}\")
-            raise HTTPException(status_code=404, detail=\"User not found\")
+            await balance_mgr.deposit(opponent_id, stake_amount, f"Refund for {game_id}")
+            await balance_mgr.deposit(telegram_id, stake_amount, f"Refund for {game_id}")
+            raise HTTPException(status_code=404, detail="User not found")
         
         # Create deck and shuffle
         deck = create_deck()
