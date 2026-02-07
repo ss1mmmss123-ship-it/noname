@@ -1,4 +1,4 @@
-from fastapi import FastAPI, APIRouter, HTTPException, status
+from fastapi import FastAPI, APIRouter, HTTPException, status, WebSocket, WebSocketDisconnect
 from fastapi.responses import JSONResponse
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
@@ -9,11 +9,13 @@ from pathlib import Path
 from typing import List, Optional
 import uuid
 from datetime import datetime, timezone
+import json
 
 from models import (
     User, Game, GameState, TelegramAuth, MatchmakingRequest,
     PlayCardRequest, GameActionRequest, GameAction, PlayerInGame,
-    Card, TablePair
+    Card, TablePair, Transaction, TransactionType, Match,
+    DepositRequest, StakedMatchmakingRequest
 )
 from game_logic import (
     create_deck, shuffle_deck, deal_initial_hands, refill_hands,
