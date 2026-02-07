@@ -70,7 +70,7 @@ function AppWrapper() {
       }
     } catch (error) {
       console.error('Authentication error:', error);
-      // Set demo user anyway for development
+      // Set demo user anyway for development (NO BALANCE INIT)
       setUser({
         telegram_id: 123456789,
         username: 'demo_user',
@@ -78,7 +78,7 @@ function AppWrapper() {
         games_played: 0,
         games_won: 0,
         games_lost: 0,
-        balance: 100
+        balance: 0  // Start with 0 - must deposit real USDT
       });
     } finally {
       setLoading(false);
