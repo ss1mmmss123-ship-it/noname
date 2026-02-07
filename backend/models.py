@@ -106,6 +106,53 @@ class TelegramAuth(BaseModel):
     auth_date: int
     hash: str
 
+
+class TransactionType(str, Enum):
+    DEPOSIT = "deposit"
+    WITHDRAW = "withdraw"
+    STAKE_IN = "stake_in"  # Stake locked for match
+    STAKE_OUT = "stake_out"  # Stake returned (on cancel/error)
+    WIN_PRIZE = "win_prize"  # Winning payout
+    COMMISSION = "commission"  # Platform commission
+
+class Transaction(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    
+    transaction_id: str
+    telegram_id: int
+    type: TransactionType
+    amount: float
+    balance_before: float
+    balance_after: float
+    game_id: Optional[str] = None
+    description: str
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+class Match(BaseModel):
+    """Match record for staked games"""
+    model_config = ConfigDict(extra="ignore")
+    
+    match_id: str
+    game_id: str
+    stake_amount: float
+    player1_id: int
+    player2_id: int
+    winner_id: Optional[int] = None
+    loser_id: Optional[int] = None
+    commission: float = 0.0  # 10% of loser's stake
+    winner_payout: float = 0.0  # Winner's total payout
+    status: str = "in_progress"  # in_progress, completed, cancelled
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    completed_at: Optional[datetime] = None
+
+class DepositRequest(BaseModel):
+    telegram_id: int
+    amount: float
+
+class StakedMatchmakingRequest(BaseModel):
+    telegram_id: int
+    stake_amount: float
+
 class MatchmakingRequest(BaseModel):
     telegram_id: int
 
