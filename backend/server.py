@@ -20,6 +20,11 @@ from models import (
 from game_logic import (
     create_deck, shuffle_deck, deal_initial_hands, refill_hands,
     can_attack_with_card, can_defend_with_card, get_undefended_pair,
+from blockchain_integration import (
+    initialize_blockchain_services, wallet_manager,
+    webhook_handler, withdrawal_processor
+)
+
     all_attacks_defended, check_win_condition, clear_table,
     defender_takes_cards, end_round_successfully, get_player_index,
     is_player_turn, player_has_card, remove_card_from_hand
