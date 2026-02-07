@@ -723,17 +723,17 @@ async def join_staked_matchmaking(request: StakedMatchmakingRequest):
         match_dict['created_at'] = match_dict['created_at'].isoformat()
         await db.matches.insert_one(match_dict)
         
-        logger.info(f\"Staked match created: {game_id} with stake {stake_amount}\")
+        logger.info(f"Staked match created: {game_id} with stake {stake_amount}")
         
         return {
-            \"status\": \"matched\",
-            \"game_id\": game_id,
-            \"stake_amount\": stake_amount
+            "status": "matched",
+            "game_id": game_id,
+            "stake_amount": stake_amount
         }
     else:
         # Add to queue
         staked_queues[stake_amount].append(telegram_id)
-        return {\"status\": \"waiting\", \"stake_amount\": stake_amount}
+        return {"status": "waiting", "stake_amount": stake_amount}
 
 
 @api_router.get("/matchmaking/staked/status/{telegram_id}")
