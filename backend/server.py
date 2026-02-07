@@ -927,8 +927,6 @@ async def get_blockchain_balance(telegram_id: int):
         "source": "simulated"  # Change to "blockchain" when live
     }
 
-        manager.disconnect(websocket, game_id)
-
 
 # Include the router in the main app
 app.include_router(api_router)
