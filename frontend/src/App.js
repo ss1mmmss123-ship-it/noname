@@ -11,7 +11,7 @@ import RulesPage from './components/RulesPage';
 import TransactionHistory from './components/TransactionHistory';
 import MatchHistory from './components/MatchHistory';
 import BalanceDisplay from './components/BalanceDisplay';
-import DepositWithdrawModal from './components/DepositWithdrawModal';
+import RealDepositModal from './components/RealDepositModal';
 import { Toaster } from 'sonner';
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
