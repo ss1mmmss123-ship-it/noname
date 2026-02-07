@@ -1,0 +1,182 @@
+{
+  "identity": "E1 - The Anti-AI Designer",
+  "project_name": "Durak Telegram Mini App",
+  "theme_code": "THE_EMERALD_ROOM",
+  "emotional_tone": "Strategic, Premium, Intimate, High-Stakes",
+  "design_archetype": "ARCHETYPE 5: JEWEL & LUXURY (Modified for Gaming)",
+  "typography": {
+    "headings": {
+      "font_family": "Playfair Display, serif",
+      "weight": "700",
+      "tracking": "tracking-tight",
+      "usage": "Game Titles, Win/Loss Screens, Modal Headers",
+      "google_font_import": "https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&display=swap"
+    },
+    "body": {
+      "font_family": "Manrope, sans-serif",
+      "weight": "400/600",
+      "tracking": "tracking-normal",
+      "usage": "Game UI, Instructions, Chat, Stats",
+      "google_font_import": "https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap"
+    },
+    "labels": {
+      "font_family": "Manrope, sans-serif",
+      "weight": "700",
+      "casing": "uppercase",
+      "tracking": "tracking-widest",
+      "size": "text-xs",
+      "usage": "Button Labels, Status Indicators, Card Counts"
+    }
+  },
+  "colors": {
+    "palette": {
+      "primary": {
+        "base": "#064E3B",
+        "hover": "#065F46",
+        "active": "#047857",
+        "foreground": "#ECFDF5",
+        "description": "Deep Emerald Green - The Felt Table"
+      },
+      "secondary": {
+        "base": "#B45309",
+        "hover": "#D97706",
+        "active": "#F59E0B",
+        "foreground": "#FFFBEB",
+        "description": "Antique Gold - Trumps & Winning Actions"
+      },
+      "accent": {
+        "base": "#9F1239",
+        "hover": "#BE123C",
+        "foreground": "#FFF1F2",
+        "description": "Crimson - Hearts/Diamonds Suits & Attack Actions"
+      },
+      "neutral": {
+        "background": "#022C22",
+        "surface": "#064E3B",
+        "border": "#065F46",
+        "text_primary": "#ECFDF5",
+        "text_secondary": "#A7F3D0",
+        "description": "Darkest Green/Charcoal mix for depth"
+      }
+    },
+    "gradients": {
+      "table_surface": "radial-gradient(circle at center, #065F46 0%, #022C22 100%)",
+      "gold_metallic": "linear-gradient(135deg, #B45309 0%, #F59E0B 50%, #B45309 100%)"
+    },
+    "backgrounds": {
+      "main": "#022C22",
+      "card": "#FFFFFF",
+      "overlay": "rgba(2, 44, 34, 0.85)"
+    }
+  },
+  "visual_enhancers": {
+    "textures": {
+      "felt_table": {
+        "url": "https://images.unsplash.com/photo-1636545659284-0481a5aab979?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA2MDV8MHwxfHNlYXJjaHwxfHxkYXJrJTIwZ3JlZW4lMjB2ZWx2ZXQlMjB0ZXh0dXJlJTIwYmFja2dyb3VuZCUyMHNlYW1sZXNzJTIwbHV4dXJ5JTIwZmFicmljfGVufDB8fHx8MTc3MDQ0OTYwM3ww&ixlib=rb-4.1.0&q=85",
+        "usage": "Background image for the main game board with 'mix-blend-mode: overlay' and opacity 0.4"
+      },
+      "noise": {
+        "css": "url(\"data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.05'/%3E%3C/svg%3E\")",
+        "usage": "Overlay on solid colors to prevent digital flatness"
+      }
+    },
+    "shadows": {
+      "card_lift": "0 10px 15px -3px rgba(0, 0, 0, 0.5), 0 4px 6px -2px rgba(0, 0, 0, 0.3)",
+      "table_depth": "inset 0 0 100px rgba(0,0,0,0.7)"
+    },
+    "borders": {
+      "gold_trim": "1px solid rgba(245, 158, 11, 0.3)"
+    }
+  },
+  "layout_strategy": {
+    "mobile_portrait": {
+      "grid": "grid-cols-4 gap-2",
+      "safe_zones": {
+        "top": "pt-4 (Player Opponent Area)",
+        "bottom": "pb-8 (Player Hand Area)",
+        "sides": "px-4"
+      }
+    },
+    "z_index_hierarchy": {
+      "table_surface": 0,
+      "played_cards": 10,
+      "player_hand": 20,
+      "dragged_card": 50,
+      "modals": 100,
+      "toasts": 9999
+    }
+  },
+  "components": {
+    "game_card": {
+      "name": "PlayingCard",
+      "path": "/src/components/game/PlayingCard.js",
+      "props": ["suit", "rank", "isFaceUp", "isSelected", "isPlayable"],
+      "styling": "rounded-lg shadow-md aspect-[2/3] bg-white relative overflow-hidden transition-transform duration-200",
+      "animation": "hover:-translate-y-4 hover:scale-105 active:scale-95",
+      "assets": {
+        "card_back_pattern": "https://images.unsplash.com/photo-1632226773381-ffcf3aa2ecdc?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NDk1Nzl8MHwxfHNlYXJjaHwyfHxvcm5hdGUlMjBnb2xkJTIwcGxheWluZyUyMGNhcmQlMjBiYWNrJTIwZGVzaWduJTIwdmludGFnZSUyMHBhdHRlcm58ZW58MHx8fHwxNzcwNDQ5NjA0fDA&ixlib=rb-4.1.0&q=85"
+      }
+    },
+    "action_button": {
+      "name": "GameButton",
+      "styling": "bg-gradient-to-r from-amber-600 to-amber-500 text-white font-bold py-3 px-6 rounded-full shadow-lg border border-amber-400/30 uppercase tracking-widest text-sm hover:from-amber-500 hover:to-amber-400 transition-all active:translate-y-0.5",
+      "usage": "Play, Pass, Take, Attack"
+    },
+    "avatar": {
+      "name": "PlayerAvatar",
+      "styling": "rounded-full border-2 border-amber-500/50 shadow-[0_0_15px_rgba(245,158,11,0.3)] bg-neutral-900"
+    }
+  },
+  "motion": {
+    "libraries": ["framer-motion"],
+    "preferences": {
+      "reduced_motion": "respect-user-settings",
+      "card_deal": {
+        "type": "spring",
+        "stiffness": 300,
+        "damping": 20
+      },
+      "turn_indicator": {
+        "type": "loop",
+        "duration": 2,
+        "ease": "easeInOut"
+      }
+    }
+  },
+  "accessibility": {
+    "contrast_check": "APCA Gold Standard",
+    "color_blind_mode": "Ensure suits (Hearts/Diamonds vs Spades/Clubs) have distinct shapes/icons, not just colors.",
+    "touch_targets": "Minimum 44x44px for all interactive elements."
+  },
+  "image_urls": {
+    "backgrounds": [
+      {
+        "url": "https://images.unsplash.com/photo-1636545659284-0481a5aab979?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA2MDV8MHwxfHNlYXJjaHwxfHxkZWVwJTIwZ3JlZW4lMjBmZWx0JTIwdGV4dHVyZSUyMGRhcmslMjBncmVlbiUyMHZlbHZldCUyMHBva2VyJTIwdGFibGUlMjBnb2xkJTIwY29pbiUyMG9ybmF0ZSUyMHZpbnRhZ2UlMjBwbGF5aW5nJTIwY2FyZCUyMGJhY2slMjBjYXNpbm8lMjBjaGlwc3xlbnwwfHx8fDE3NzA0NDk1OTh8MA&ixlib=rb-4.1.0&q=85",
+        "category": "table_texture",
+        "description": "Main game table felt texture"
+      }
+    ],
+    "assets": [
+       {
+        "url": "https://images.unsplash.com/photo-1632226773381-ffcf3aa2ecdc?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NDk1Nzl8MHwxfHNlYXJjaHwyfHxvcm5hdGUlMjBnb2xkJTIwcGxheWluZyUyMGNhcmQlMjBiYWNrJTIwZGVzaWduJTIwdmludGFnZSUyMHBhdHRlcm58ZW58MHx8fHwxNzcwNDQ5NjA0fDA&ixlib=rb-4.1.0&q=85",
+        "category": "card_back",
+        "description": "Ornate pattern for card backs"
+       }
+    ]
+  },
+  "instructions_to_main_agent": [
+    "IMPERATIVE: Do not use default Tailwind 'zinc' or 'slate' colors. Override them with the custom 'neutral' palette defined above.",
+    "Use 'framer-motion' for all card movements. Do not rely on CSS transitions for complex layout changes (dealing cards).",
+    "Ensure the game board is responsive. On mobile, the opponent's hand should be minimized (just a count), and the player's hand should overlap significantly if holding > 6 cards.",
+    "Implement the 'felt' texture using a pseudo-element with 'mix-blend-mode: overlay' on the main container.",
+    "The 'Pass/Take' button is the most critical interaction. Make it float above the hand, distinct and easily tappable.",
+    "Use 'Lucide-React' for icons (Swords for attack, Shield for defense).",
+    "Telegram Mini App: Ensure 'window.Telegram.WebApp' is initialized early and the theme params are respected where possible, but override background colors to maintain the 'Emerald Room' aesthetic."
+  ],
+  "UNIVERSAL_GUIDELINES_FOR_MAIN_AGENT": [
+    "Avoid gradients for text unless it's a very large headline.",
+    "Do not center-align long blocks of text.",
+    "Use 'sonner' for toast notifications (e.g., 'Not your turn', 'Invalid move').",
+    "Add 'data-testid' to all game interactables (cards, buttons)."
+  ]
+}
