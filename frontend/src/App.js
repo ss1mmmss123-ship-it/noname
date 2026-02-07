@@ -8,6 +8,8 @@ import GameBoard from './components/GameBoard';
 import MatchmakingLobby from './components/MatchmakingLobby';
 import StatsPage from './components/StatsPage';
 import RulesPage from './components/RulesPage';
+import BalanceDisplay from './components/BalanceDisplay';
+import DepositWithdrawModal from './components/DepositWithdrawModal';
 import { Toaster } from 'sonner';
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
