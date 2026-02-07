@@ -21,6 +21,8 @@ function AppWrapper() {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const [soundEnabled, setSoundEnabled] = useState(true);
+  const [showDepositModal, setShowDepositModal] = useState(false);
+  const [depositMode, setDepositMode] = useState('deposit');
 
   useEffect(() => {
     // Initialize Telegram WebApp
@@ -57,6 +59,14 @@ function AppWrapper() {
 
       const response = await axios.post(`${API}/auth/telegram`, authData);
       setUser(response.data.user);
+      
+      // Give demo user initial balance of $100 if balance is 0
+      if (response.data.user.balance === 0 || response.data.user.balance === undefined) {
+        await axios.post(`${API}/balance/deposit`, {
+          telegram_id: tgUser.id,
+          amount: 100
+        });
+      }
     } catch (error) {
       console.error('Authentication error:', error);
       // Set demo user anyway for development
@@ -66,11 +76,22 @@ function AppWrapper() {
         first_name: 'Demo',
         games_played: 0,
         games_won: 0,
-        games_lost: 0
+        games_lost: 0,
+        balance: 100
       });
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleDepositClick = () => {
+    setDepositMode('deposit');
+    setShowDepositModal(true);
+  };
+
+  const handleWithdrawClick = () => {
+    setDepositMode('withdraw');
+    setShowDepositModal(true);
   };
 
   if (loading) {
@@ -86,9 +107,17 @@ function AppWrapper() {
   }
 
   return (
-    <AppContext.Provider value={{ user, setUser, soundEnabled, setSoundEnabled }}>
+    <AppContext.Provider value={{ user, setUser, soundEnabled, setSoundEnabled, handleDepositClick, handleWithdrawClick }}>
       <div className="App min-h-screen bg-[var(--background)]">
         <Toaster position="top-center" richColors />
+        <BalanceDisplay onDepositClick={handleDepositClick} />
+        <DepositWithdrawModal 
+          isOpen={showDepositModal} 
+          onClose={(success) => {
+            setShowDepositModal(false);
+          }}
+          mode={depositMode}
+        />
         <BrowserRouter>
           <Routes>
             <Route path="/" element={<MainMenu />} />
