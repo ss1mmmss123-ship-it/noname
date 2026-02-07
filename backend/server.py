@@ -78,11 +78,11 @@ async def authenticate_telegram_user(auth_data: TelegramAuth):
             user_dict = user.model_dump()
             user_dict['created_at'] = user_dict['created_at'].isoformat()
             await db.users.insert_one(user_dict)
-            user_doc = user_dict
-        else:
-            # Convert ISO string back to datetime for response
-            if isinstance(user_doc.get('created_at'), str):
-                user_doc['created_at'] = datetime.fromisoformat(user_doc['created_at'])
+            # Re-fetch without _id
+            user_doc = await db.users.find_one(
+                {"telegram_id": auth_data.telegram_id},
+                {"_id": 0}
+            )
         
         return {"success": True, "user": user_doc}
     except Exception as e:
