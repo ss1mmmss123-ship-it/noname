@@ -49,6 +49,10 @@ api_router = APIRouter(prefix="/api")
 
 # In-memory matchmaking queue (for MVP - should use Redis in production)
 matchmaking_queue = []
+
+# Initialize blockchain services
+initialize_blockchain_services(db, balance_mgr)
+
 # Staked matchmaking queues by stake amount
 staked_queues = {}  # stake_amount -> [telegram_ids]
 
