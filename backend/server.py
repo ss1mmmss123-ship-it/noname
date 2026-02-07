@@ -468,6 +468,292 @@ async def get_stats(telegram_id: int):
     }
 
 
+
+# ==================== BALANCE & TRANSACTIONS ====================
+
+@api_router.get("/balance/{telegram_id}")
+async def get_balance(telegram_id: int):
+    """Get user's current balance"""
+    balance = await balance_mgr.get_balance(telegram_id)
+    return {"telegram_id": telegram_id, "balance": balance}
+
+
+@api_router.post("/balance/deposit")
+async def deposit(request: DepositRequest):
+    """Add funds to user balance"""
+    success, message, transaction = await balance_mgr.deposit(
+        request.telegram_id,
+        request.amount,
+        "Manual deposit"
+    )
+    
+    if not success:
+        raise HTTPException(status_code=400, detail=message)
+    
+    return {
+        "success": True,
+        "message": message,
+        "transaction": transaction.model_dump() if transaction else None,
+        "new_balance": await balance_mgr.get_balance(request.telegram_id)
+    }
+
+
+@api_router.post("/balance/withdraw")
+async def withdraw(request: DepositRequest):
+    """Withdraw funds from user balance"""
+    success, message, transaction = await balance_mgr.withdraw(
+        request.telegram_id,
+        request.amount
+    )
+    
+    if not success:
+        raise HTTPException(status_code=400, detail=message)
+    
+    return {
+        "success": True,
+        "message": message,
+        "transaction": transaction.model_dump() if transaction else None,
+        "new_balance": await balance_mgr.get_balance(request.telegram_id)
+    }
+
+
+@api_router.get("/balance/history/{telegram_id}")
+async def get_transaction_history(telegram_id: int, limit: int = 50):
+    """Get user's transaction history"""
+    transactions = await balance_mgr.get_transaction_history(telegram_id, limit)
+    return {"transactions": transactions}
+
+
+# ==================== STAKED MATCHMAKING ====================
+
+@api_router.post("/matchmaking/staked/join")
+async def join_staked_matchmaking(request: StakedMatchmakingRequest):
+    """Join staked matchmaking with specific stake amount"""
+    telegram_id = request.telegram_id
+    stake_amount = round(request.stake_amount, 2)
+    
+    # Validate stake amount
+    if stake_amount <= 0:
+        raise HTTPException(status_code=400, detail="Stake must be positive")
+    
+    # Check balance
+    balance = await balance_mgr.get_balance(telegram_id)
+    if balance < stake_amount:
+        raise HTTPException(status_code=400, detail="Insufficient balance")
+    
+    # Check if already in queue
+    for stake, queue in staked_queues.items():
+        if telegram_id in queue:
+            return {"status": "already_in_queue", "stake_amount": stake}
+    
+    # Initialize queue for this stake amount if needed
+    if stake_amount not in staked_queues:
+        staked_queues[stake_amount] = []
+    
+    # Check if there's someone waiting for this stake
+    if staked_queues[stake_amount]:
+        opponent_id = staked_queues[stake_amount].pop(0)
+        
+        # Clean up empty queues
+        if not staked_queues[stake_amount]:
+            del staked_queues[stake_amount]
+        
+        # Lock stakes for both players
+        game_id = str(uuid.uuid4())
+        
+        success1, msg1, _ = await balance_mgr.lock_stake(opponent_id, stake_amount, game_id)
+        if not success1:
+            logger.error(f\"Failed to lock stake for player 1: {msg1}\")
+            # Return opponent to queue
+            if stake_amount not in staked_queues:
+                staked_queues[stake_amount] = []
+            staked_queues[stake_amount].append(opponent_id)
+            raise HTTPException(status_code=400, detail=\"Opponent no longer has sufficient balance\")
+        
+        success2, msg2, _ = await balance_mgr.lock_stake(telegram_id, stake_amount, game_id)
+        if not success2:
+            logger.error(f\"Failed to lock stake for player 2: {msg2}\")
+            # Refund player 1
+            await balance_mgr.deposit(opponent_id, stake_amount, f\"Stake refund for cancelled match {game_id}\")
+            raise HTTPException(status_code=400, detail=msg2)
+        
+        # Create game
+        user1 = await db.users.find_one({\"telegram_id\": opponent_id}, {\"_id\": 0})
+        user2 = await db.users.find_one({\"telegram_id\": telegram_id}, {\"_id\": 0})
+        
+        if not user1 or not user2:
+            # Refund both
+            await balance_mgr.deposit(opponent_id, stake_amount, f\"Refund for {game_id}\")
+            await balance_mgr.deposit(telegram_id, stake_amount, f\"Refund for {game_id}\")
+            raise HTTPException(status_code=404, detail=\"User not found\")
+        
+        # Create deck and shuffle
+        deck = create_deck()
+        deck = shuffle_deck(deck)
+        
+        trump_card = deck[0]
+        trump_suit = trump_card.suit
+        
+        players = [
+            PlayerInGame(
+                telegram_id=user1['telegram_id'],
+                username=user1['username'],
+                first_name=user1['first_name'],
+                photo_url=user1.get('photo_url'),
+                hand=[],
+                is_attacker=True
+            ),
+            PlayerInGame(
+                telegram_id=user2['telegram_id'],
+                username=user2['username'],
+                first_name=user2['first_name'],
+                photo_url=user2.get('photo_url'),
+                hand=[],
+                is_attacker=False
+            )
+        ]
+        
+        game = Game(
+            game_id=game_id,
+            players=players,
+            deck=deck,
+            trump_card=trump_card,
+            trump_suit=trump_suit,
+            state=GameState.IN_PROGRESS,
+            current_turn=0
+        )
+        
+        deal_initial_hands(game)
+        
+        # Save game
+        game_dict = game.model_dump()
+        game_dict['created_at'] = game_dict['created_at'].isoformat()
+        game_dict['updated_at'] = game_dict['updated_at'].isoformat()
+        await db.games.insert_one(game_dict)
+        
+        # Create match record
+        match = Match(
+            match_id=str(uuid.uuid4()),
+            game_id=game_id,
+            stake_amount=stake_amount,
+            player1_id=opponent_id,
+            player2_id=telegram_id
+        )
+        match_dict = match.model_dump()
+        match_dict['created_at'] = match_dict['created_at'].isoformat()
+        await db.matches.insert_one(match_dict)
+        
+        logger.info(f\"Staked match created: {game_id} with stake {stake_amount}\")
+        
+        return {
+            \"status\": \"matched\",
+            \"game_id\": game_id,
+            \"stake_amount\": stake_amount
+        }
+    else:
+        # Add to queue
+        staked_queues[stake_amount].append(telegram_id)
+        return {\"status\": \"waiting\", \"stake_amount\": stake_amount}
+
+
+@api_router.get("/matchmaking/staked/status/{telegram_id}")
+async def get_staked_matchmaking_status(telegram_id: int):
+    \"\"\"Check staked matchmaking status\"\"\"
+    # Check all queues
+    for stake_amount, queue in staked_queues.items():
+        if telegram_id in queue:
+            return {
+                \"status\": \"waiting\",
+                \"stake_amount\": stake_amount,
+                \"position\": queue.index(telegram_id) + 1
+            }
+    
+    # Check if user has an active staked game
+    match = await db.matches.find_one(
+        {
+            \"$or\": [{\"player1_id\": telegram_id}, {\"player2_id\": telegram_id}],
+            \"status\": \"in_progress\"
+        },
+        {\"_id\": 0}
+    )
+    
+    if match:
+        return {
+            \"status\": \"matched\",
+            \"game_id\": match['game_id'],
+            \"stake_amount\": match['stake_amount']
+        }
+    
+    return {\"status\": \"not_in_queue\"}
+
+
+@api_router.post(\"/matchmaking/staked/leave\")
+async def leave_staked_matchmaking(request: StakedMatchmakingRequest):
+    \"\"\"Leave staked matchmaking queue\"\"\"
+    telegram_id = request.telegram_id
+    
+    for stake_amount, queue in list(staked_queues.items()):
+        if telegram_id in queue:
+            queue.remove(telegram_id)
+            if not queue:
+                del staked_queues[stake_amount]
+            return {\"success\": True, \"stake_amount\": stake_amount}
+    
+    return {\"success\": False, \"message\": \"Not in queue\"}
+
+
+@api_router.get(\"/matches/history/{telegram_id}\")
+async def get_match_history(telegram_id: int, limit: int = 50):
+    \"\"\"Get user's match history\"\"\"
+    matches = await db.matches.find(
+        {
+            \"$or\": [{\"player1_id\": telegram_id}, {\"player2_id\": telegram_id}],
+            \"status\": \"completed\"
+        },
+        {\"_id\": 0}
+    ).sort(\"completed_at\", -1).limit(limit).to_list(limit)
+    
+    return {\"matches\": matches}
+
+
+# ==================== WEBSOCKET ====================
+
+@app.websocket(\"/ws/{game_id}/{telegram_id}\")
+async def websocket_endpoint(websocket: WebSocket, game_id: str, telegram_id: int):
+    await manager.connect(websocket, game_id, telegram_id)
+    
+    try:
+        # Send initial game state
+        game_doc = await db.games.find_one({\"game_id\": game_id}, {\"_id\": 0})
+        if game_doc:
+            # Hide opponent's hand
+            for player in game_doc['players']:
+                if player['telegram_id'] != telegram_id:
+                    player['hand_count'] = len(player['hand'])
+                    player['hand'] = []
+            
+            await manager.send_personal_message({
+                \"type\": \"game_state\",
+                \"data\": game_doc
+            }, websocket)
+        
+        # Listen for messages
+        while True:
+            data = await websocket.receive_text()
+            message = json.loads(data)
+            
+            # Handle different message types
+            if message.get(\"type\") == \"ping\":
+                await manager.send_personal_message({\"type\": \"pong\"}, websocket)
+            
+    except WebSocketDisconnect:
+        manager.disconnect(websocket, game_id)
+        logger.info(f\"WebSocket disconnected: {telegram_id} from game {game_id}\")
+    except Exception as e:
+        logger.error(f\"WebSocket error: {e}\")
+        manager.disconnect(websocket, game_id)
+
+
 # Include the router in the main app
 app.include_router(api_router)
 
