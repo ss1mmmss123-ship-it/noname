@@ -127,6 +127,8 @@ function AppWrapper() {
             <Route path="/game/:gameId" element={<GameBoard />} />
             <Route path="/stats" element={<StatsPage />} />
             <Route path="/rules" element={<RulesPage />} />
+            <Route path="/transactions" element={<TransactionHistory />} />
+            <Route path="/matches" element={<MatchHistory />} />
           </Routes>
         </BrowserRouter>
       </div>
