@@ -738,38 +738,38 @@ async def join_staked_matchmaking(request: StakedMatchmakingRequest):
 
 @api_router.get("/matchmaking/staked/status/{telegram_id}")
 async def get_staked_matchmaking_status(telegram_id: int):
-    \"\"\"Check staked matchmaking status\"\"\"
+    """Check staked matchmaking status"""
     # Check all queues
     for stake_amount, queue in staked_queues.items():
         if telegram_id in queue:
             return {
-                \"status\": \"waiting\",
-                \"stake_amount\": stake_amount,
-                \"position\": queue.index(telegram_id) + 1
+                "status": "waiting",
+                "stake_amount": stake_amount,
+                "position": queue.index(telegram_id) + 1
             }
     
     # Check if user has an active staked game
     match = await db.matches.find_one(
         {
-            \"$or\": [{\"player1_id\": telegram_id}, {\"player2_id\": telegram_id}],
-            \"status\": \"in_progress\"
+            "$or": [{"player1_id": telegram_id}, {"player2_id": telegram_id}],
+            "status": "in_progress"
         },
-        {\"_id\": 0}
+        {"_id": 0}
     )
     
     if match:
         return {
-            \"status\": \"matched\",
-            \"game_id\": match['game_id'],
-            \"stake_amount\": match['stake_amount']
+            "status": "matched",
+            "game_id": match['game_id'],
+            "stake_amount": match['stake_amount']
         }
     
-    return {\"status\": \"not_in_queue\"}
+    return {"status": "not_in_queue"}
 
 
-@api_router.post(\"/matchmaking/staked/leave\")
+@api_router.post("/matchmaking/staked/leave")
 async def leave_staked_matchmaking(request: StakedMatchmakingRequest):
-    \"\"\"Leave staked matchmaking queue\"\"\"
+    """Leave staked matchmaking queue"""
     telegram_id = request.telegram_id
     
     for stake_amount, queue in list(staked_queues.items()):
@@ -777,34 +777,34 @@ async def leave_staked_matchmaking(request: StakedMatchmakingRequest):
             queue.remove(telegram_id)
             if not queue:
                 del staked_queues[stake_amount]
-            return {\"success\": True, \"stake_amount\": stake_amount}
+            return {"success": True, "stake_amount": stake_amount}
     
-    return {\"success\": False, \"message\": \"Not in queue\"}
+    return {"success": False, "message": "Not in queue"}
 
 
-@api_router.get(\"/matches/history/{telegram_id}\")
+@api_router.get("/matches/history/{telegram_id}")
 async def get_match_history(telegram_id: int, limit: int = 50):
-    \"\"\"Get user's match history\"\"\"
+    """Get user's match history"""
     matches = await db.matches.find(
         {
-            \"$or\": [{\"player1_id\": telegram_id}, {\"player2_id\": telegram_id}],
-            \"status\": \"completed\"
+            "$or": [{"player1_id": telegram_id}, {"player2_id": telegram_id}],
+            "status": "completed"
         },
-        {\"_id\": 0}
-    ).sort(\"completed_at\", -1).limit(limit).to_list(limit)
+        {"_id": 0}
+    ).sort("completed_at", -1).limit(limit).to_list(limit)
     
-    return {\"matches\": matches}
+    return {"matches": matches}
 
 
 # ==================== WEBSOCKET ====================
 
-@app.websocket(\"/ws/{game_id}/{telegram_id}\")
+@app.websocket("/ws/{game_id}/{telegram_id}")
 async def websocket_endpoint(websocket: WebSocket, game_id: str, telegram_id: int):
     await manager.connect(websocket, game_id, telegram_id)
     
     try:
         # Send initial game state
-        game_doc = await db.games.find_one({\"game_id\": game_id}, {\"_id\": 0})
+        game_doc = await db.games.find_one({"game_id": game_id}, {"_id": 0})
         if game_doc:
             # Hide opponent's hand
             for player in game_doc['players']:
@@ -813,8 +813,8 @@ async def websocket_endpoint(websocket: WebSocket, game_id: str, telegram_id: in
                     player['hand'] = []
             
             await manager.send_personal_message({
-                \"type\": \"game_state\",
-                \"data\": game_doc
+                "type": "game_state",
+                "data": game_doc
             }, websocket)
         
         # Listen for messages
@@ -823,14 +823,14 @@ async def websocket_endpoint(websocket: WebSocket, game_id: str, telegram_id: in
             message = json.loads(data)
             
             # Handle different message types
-            if message.get(\"type\") == \"ping\":
-                await manager.send_personal_message({\"type\": \"pong\"}, websocket)
+            if message.get("type") == "ping":
+                await manager.send_personal_message({"type": "pong"}, websocket)
             
     except WebSocketDisconnect:
         manager.disconnect(websocket, game_id)
-        logger.info(f\"WebSocket disconnected: {telegram_id} from game {game_id}\")
+        logger.info(f"WebSocket disconnected: {telegram_id} from game {game_id}")
     except Exception as e:
-        logger.error(f\"WebSocket error: {e}\")
+        logger.error(f"WebSocket error: {e}")
         manager.disconnect(websocket, game_id)
 
 
