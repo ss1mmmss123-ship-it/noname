@@ -1,12 +1,34 @@
-import React, { useContext } from 'react';
+import React, { useContext, useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AppContext } from '../App';
-import { Crown, BookOpen, Trophy } from 'lucide-react';
+import { Crown, BookOpen, Trophy, Target } from 'lucide-react';
 import { motion } from 'framer-motion';
+import axios from 'axios';
+import StakeSelectionModal from './StakeSelectionModal';
+
+const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
+const API = `${BACKEND_URL}/api`;
 
 function MainMenu() {
   const navigate = useNavigate();
   const { user } = useContext(AppContext);
+  const [showStakeModal, setShowStakeModal] = useState(false);
+  const [userBalance, setUserBalance] = useState(0);
+
+  useEffect(() => {
+    if (user) {
+      fetchBalance();
+    }
+  }, [user]);
+
+  const fetchBalance = async () => {
+    try {
+      const response = await axios.get(`${API}/balance/${user.telegram_id}`);
+      setUserBalance(response.data.balance);
+    } catch (error) {
+      console.error('Failed to fetch balance:', error);
+    }
+  };
 
   return (
     <div className="min-h-screen flex flex-col items-center justify-center p-4 felt-texture" 
