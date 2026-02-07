@@ -74,7 +74,7 @@ function BalanceDisplay({ onDepositClick }) {
                 balanceChange > 0 ? 'text-green-400' : 'text-red-400'
               }`}
             >
-              {balanceChange > 0 ? '+' : ''}{balanceChange.toFixed(2)}
+              {balanceChange > 0 ? '+' : ''}{balanceChange.toFixed(2)} USDT
             </motion.div>
           )}
         </AnimatePresence>
