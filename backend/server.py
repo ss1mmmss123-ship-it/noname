@@ -44,6 +44,11 @@ api_router = APIRouter(prefix="/api")
 
 # In-memory matchmaking queue (for MVP - should use Redis in production)
 matchmaking_queue = []
+# Staked matchmaking queues by stake amount
+staked_queues = {}  # stake_amount -> [telegram_ids]
+
+# Initialize balance manager
+balance_mgr = BalanceManager(db)
 
 # Configure logging
 logging.basicConfig(
