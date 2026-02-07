@@ -1,7 +1,7 @@
 import React, { useContext, useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AppContext } from '../App';
-import { Crown, BookOpen, Trophy, Target } from 'lucide-react';
+import { Crown, BookOpen, Trophy, Target, History, Receipt } from 'lucide-react';
 import { motion } from 'framer-motion';
 import axios from 'axios';
 import StakeSelectionModal from './StakeSelectionModal';
