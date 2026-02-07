@@ -487,6 +487,9 @@ async def pass_turn(game_id: str, request: GameActionRequest):
             {"telegram_id": loser_id},
             {"$inc": {"games_played": 1, "games_lost": 1}}
         )
+        
+        # Handle match completion (payouts for staked matches)
+        await handle_match_completion(game, game_id)
     
     game.updated_at = datetime.now(timezone.utc)
     
@@ -498,6 +501,13 @@ async def pass_turn(game_id: str, request: GameActionRequest):
         {"game_id": game_id},
         {"$set": game_dict}
     )
+    
+    # Broadcast WebSocket update
+    await manager.send_game_update(game_id, "game_update", {
+        "action": "round_ended",
+        "game_over": is_over,
+        "game_state": game_dict
+    })
     
     return {"success": True, "message": "Round ended", "game_over": is_over}
 
