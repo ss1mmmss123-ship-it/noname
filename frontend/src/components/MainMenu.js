@@ -104,6 +104,26 @@ function MainMenu() {
           <BookOpen size={20} />
           <span>How to Play</span>
         </button>
+
+        <div className="grid grid-cols-2 gap-3">
+          <button
+            data-testid="transactions-button"
+            onClick={() => navigate('/transactions')}
+            className="py-3 px-4 bg-[var(--surface)] hover:bg-[var(--primary-hover)] text-[var(--text-primary)] rounded-full font-semibold transition-all flex items-center justify-center gap-2 border border-[var(--border)] text-sm"
+          >
+            <Receipt size={18} />
+            <span>Transactions</span>
+          </button>
+
+          <button
+            data-testid="matches-button"
+            onClick={() => navigate('/matches')}
+            className="py-3 px-4 bg-[var(--surface)] hover:bg-[var(--primary-hover)] text-[var(--text-primary)] rounded-full font-semibold transition-all flex items-center justify-center gap-2 border border-[var(--border)] text-sm"
+          >
+            <History size={18} />
+            <span>Matches</span>
+          </button>
+        </div>
       </motion.div>
 
       {/* Footer */}
