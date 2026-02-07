@@ -114,6 +114,15 @@ function MainMenu() {
         className="mt-12 text-center text-[var(--text-secondary)] text-xs">
         <p>Telegram Mini App • v1.0</p>
       </motion.div>
+
+      {/* Stake Selection Modal */}
+      {showStakeModal && (
+        <StakeSelectionModal
+          isOpen={showStakeModal}
+          onClose={() => setShowStakeModal(false)}
+          userBalance={userBalance}
+        />
+      )}
     </div>
   );
 }
