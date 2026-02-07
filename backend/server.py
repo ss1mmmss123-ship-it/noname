@@ -51,6 +51,52 @@ staked_queues = {}  # stake_amount -> [telegram_ids]
 balance_mgr = BalanceManager(db)
 
 # Configure logging
+
+
+async def handle_match_completion(game: Game, game_id: str):
+    """Handle match completion: process payouts for staked matches"""
+    if game.state != GameState.FINISHED or not game.winner_id:
+        return
+    
+    # Check if this is a staked match
+    match_doc = await db.matches.find_one({"game_id": game_id}, {"_id": 0})
+    
+    if not match_doc:
+        # Free match, no payouts needed
+        return
+    
+    # Process payouts
+    success, message = await balance_mgr.process_match_result(
+        winner_id=game.winner_id,
+        loser_id=game.loser_id,
+        stake_amount=match_doc['stake_amount'],
+        game_id=game_id
+    )
+    
+    if success:
+        # Calculate values for match record
+        commission = match_doc['stake_amount'] * 0.10
+        winner_payout = match_doc['stake_amount'] + (match_doc['stake_amount'] * 0.90)
+        
+        # Update match record
+        await db.matches.update_one(
+            {"game_id": game_id},
+            {
+                "$set": {
+                    "winner_id": game.winner_id,
+                    "loser_id": game.loser_id,
+                    "commission": commission,
+                    "winner_payout": winner_payout,
+                    "status": "completed",
+                    "completed_at": datetime.now(timezone.utc).isoformat()
+                }
+            }
+        )
+        
+        logger.info(f"Match {game_id} completed: Winner {game.winner_id} receives {winner_payout}")
+    else:
+        logger.error(f"Failed to process match payouts: {message}")
+
 logging.basicConfig(
     level=logging.INFO,
     format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
