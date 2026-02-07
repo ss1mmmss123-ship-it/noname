@@ -8,6 +8,8 @@ import GameBoard from './components/GameBoard';
 import MatchmakingLobby from './components/MatchmakingLobby';
 import StatsPage from './components/StatsPage';
 import RulesPage from './components/RulesPage';
+import TransactionHistory from './components/TransactionHistory';
+import MatchHistory from './components/MatchHistory';
 import BalanceDisplay from './components/BalanceDisplay';
 import DepositWithdrawModal from './components/DepositWithdrawModal';
 import { Toaster } from 'sonner';
