@@ -840,6 +840,95 @@ async def websocket_endpoint(websocket: WebSocket, game_id: str, telegram_id: in
         logger.info(f"WebSocket disconnected: {telegram_id} from game {game_id}")
     except Exception as e:
         logger.error(f"WebSocket error: {e}")
+
+
+# ==================== BLOCKCHAIN / QUICKNODE INTEGRATION ====================
+
+@api_router.get("/wallet/address/{telegram_id}")
+async def get_wallet_address(telegram_id: int):
+    """Get or create user's USDT wallet address"""
+    success, address, error = await wallet_manager.generate_user_wallet(telegram_id)
+    
+    if success:
+        return {
+            "success": True,
+            "address": address,
+            "network": "ethereum",  # or polygon, bsc
+            "usdt_contract": "0xdac17f958d2ee523a2206206994597c13d831ec7"
+        }
+    else:
+        raise HTTPException(status_code=500, detail=error)
+
+
+@api_router.post("/webhook/quicknode/usdt-deposit")
+async def quicknode_deposit_webhook(webhook_data: dict):
+    """
+    Webhook endpoint for QuickNode USDT deposit notifications
+    
+    QuickNode Configuration:
+    1. Create webhook at https://quicknode.com
+    2. Set URL: https://your-app.com/api/webhook/quicknode/usdt-deposit
+    3. Filter: USDT contract transfers
+    4. Confirmations: 12 blocks minimum
+    """
+    success, message = await webhook_handler.handle_deposit_webhook(webhook_data)
+    
+    if success:
+        return {"status": "processed", "message": message}
+    else:
+        logger.error(f"Webhook processing failed: {message}")
+        return {"status": "failed", "message": message}
+
+
+@api_router.post("/balance/withdraw-usdt")
+async def withdraw_usdt(request: dict):
+    """
+    Withdraw USDT to external wallet address
+    
+    Request: {
+        "telegram_id": 12345,
+        "amount": 50.00,
+        "destination_address": "0x..."
+    }
+    """
+    telegram_id = request.get('telegram_id')
+    amount = request.get('amount')
+    destination_address = request.get('destination_address')
+    
+    if not all([telegram_id, amount, destination_address]):
+        raise HTTPException(status_code=400, detail="Missing required fields")
+    
+    success, message, tx_hash = await withdrawal_processor.process_withdrawal(
+        telegram_id=telegram_id,
+        amount=amount,
+        destination_address=destination_address
+    )
+    
+    if success:
+        return {
+            "success": True,
+            "message": message,
+            "tx_hash": tx_hash,
+            "explorer_url": f"https://etherscan.io/tx/{tx_hash}"
+        }
+    else:
+        raise HTTPException(status_code=400, detail=message)
+
+
+@api_router.get("/wallet/blockchain-balance/{telegram_id}")
+async def get_blockchain_balance(telegram_id: int):
+    """
+    Get real USDT balance from blockchain (via QuickNode)
+    Currently returns database balance (placeholder)
+    """
+    balance = await wallet_manager.get_wallet_balance(telegram_id)
+    return {
+        "telegram_id": telegram_id,
+        "balance": balance,
+        "currency": "USDT",
+        "source": "simulated"  # Change to "blockchain" when live
+    }
+
         manager.disconnect(websocket, game_id)
 
 
