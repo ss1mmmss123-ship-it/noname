@@ -62,12 +62,11 @@ function AppWrapper() {
       const response = await axios.post(`${API}/auth/telegram`, authData);
       setUser(response.data.user);
       
-      // Give demo user initial balance of $100 if balance is 0
-      if (response.data.user.balance === 0 || response.data.user.balance === undefined) {
-        await axios.post(`${API}/balance/deposit`, {
-          telegram_id: tgUser.id,
-          amount: 100
-        });
+      // Generate wallet if doesn't exist (no balance initialization)
+      try {
+        await axios.get(`${API}/wallet/address/${tgUser.id}`);
+      } catch (error) {
+        console.log('Wallet generation will happen on first access');
       }
     } catch (error) {
       console.error('Authentication error:', error);
