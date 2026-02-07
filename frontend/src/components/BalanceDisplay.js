@@ -60,7 +60,7 @@ function BalanceDisplay({ onDepositClick }) {
         <div className="flex flex-col">
           <span className="text-xs text-[var(--text-secondary)] uppercase tracking-widest">Balance</span>
           <span className="text-lg font-bold text-[var(--secondary)]">
-            ${isLoading ? '...' : balance.toFixed(2)}
+            {isLoading ? '...' : `${balance.toFixed(2)} USDT`}
           </span>
         </div>
         
