@@ -1,47 +1,72 @@
 """
-QuickNode / Blockchain Integration Module
-==========================================
+REAL QuickNode Blockchain Integration - BSC Mainnet
+=====================================================
 
-This module provides placeholder functions for real USDT integration
-via QuickNode and Web3. Currently returns simulated data.
+This module handles REAL USDT transactions on Binance Smart Chain.
+ALL balances are backed by blockchain transactions.
+NO demo or simulated logic.
 
-To enable real USDT:
-1. Install: pip install web3
-2. Set environment variables: QUICKNODE_URL, WALLET_ENCRYPTION_KEY
-3. Uncomment Web3 initialization
-4. Replace placeholder returns with actual blockchain calls
+USDT Contract: 0x55d398326f99059fF775485246999027B3197955 (BEP20)
+Network: BSC Mainnet
+QuickNode: BSC Mainnet endpoint
 """
 
-from typing import Optional, Dict, Tuple
+from typing import Optional, Dict, Tuple, List
 import os
 import logging
 from datetime import datetime, timezone
-
-# Uncomment when ready for real blockchain:
-# from web3 import Web3
-# from eth_account import Account
+from web3 import Web3
+from web3.middleware import geth_poa_middleware
+from eth_account import Account
+from cryptography.fernet import Fernet
+import base64
+import json
 
 logger = logging.getLogger(__name__)
 
-# QuickNode Configuration (set in .env for production)
-QUICKNODE_URL = os.environ.get('QUICKNODE_URL', 'https://your-quicknode-endpoint.com')
-USDT_CONTRACT_ADDRESS = os.environ.get('USDT_CONTRACT_ADDRESS', '0xdac17f958d2ee523a2206206994597c13d831ec7')  # Ethereum mainnet
+# QuickNode Configuration
+QUICKNODE_URL = os.environ.get('QUICKNODE_URL')
+USDT_CONTRACT_ADDRESS = os.environ.get('USDT_CONTRACT_ADDRESS', '0x55d398326f99059fF775485246999027B3197955')
+MIN_CONFIRMATIONS = int(os.environ.get('MIN_CONFIRMATIONS', 1))
+WALLET_ENCRYPTION_KEY = os.environ.get('WALLET_ENCRYPTION_KEY')
 
-# Uncomment when ready:
-# web3 = Web3(Web3.HTTPProvider(QUICKNODE_URL))
+# Initialize Web3
+web3 = Web3(Web3.HTTPProvider(QUICKNODE_URL))
+web3.middleware_onion.inject(geth_poa_middleware, layer=0)  # Required for BSC
+
+# USDT ABI (minimal - only what we need)
+USDT_ABI = json.loads('[{"constant":true,"inputs":[{"name":"who","type":"address"}],"name":"balanceOf","outputs":[{"name":"","type":"uint256"}],"type":"function"},{"constant":false,"inputs":[{"name":"to","type":"address"},{"name":"value","type":"uint256"}],"name":"transfer","outputs":[{"name":"","type":"bool"}],"type":"function"},{"constant":true,"inputs":[],"name":"decimals","outputs":[{"name":"","type":"uint8"}],"type":"function"},{"anonymous":false,"inputs":[{"indexed":true,"name":"from","type":"address"},{"indexed":true,"name":"to","type":"address"},{"indexed":false,"name":"value","type":"uint256"}],"name":"Transfer","type":"event"}]')
+
+# Initialize USDT contract
+usdt_contract = web3.eth.contract(address=Web3.to_checksum_address(USDT_CONTRACT_ADDRESS), abi=USDT_ABI)
+
+# Encryption setup
+cipher = Fernet(base64.urlsafe_b64encode(WALLET_ENCRYPTION_KEY.encode().ljust(32)[:32]))
 
 
-class BlockchainWalletManager:
-    """Manages user wallets for USDT transactions"""
+def encrypt_private_key(private_key: str) -> str:
+    """Encrypt private key for storage"""
+    return cipher.encrypt(private_key.encode()).decode()
+
+
+def decrypt_private_key(encrypted_key: str) -> str:
+    """Decrypt private key for use"""
+    return cipher.decrypt(encrypted_key.encode()).decode()
+
+
+class RealBlockchainWalletManager:
+    """Manages REAL user wallets on BSC"""
     
     def __init__(self, db):
         self.db = db
+        logger.info(f"🔗 Connected to BSC Mainnet via QuickNode")
+        logger.info(f"📊 Current block: {web3.eth.block_number}")
+        logger.info(f"💰 USDT Contract: {USDT_CONTRACT_ADDRESS}")
     
     async def generate_user_wallet(self, telegram_id: int) -> Tuple[bool, str, Optional[str]]:
         """
-        Generate a new wallet for user
-        
-        Returns: (success, address, error_message)
+        Generate REAL wallet for user on BSC
+        Returns: (success, address, error)
         """
         try:
             # Check if wallet already exists
@@ -53,179 +78,175 @@ class BlockchainWalletManager:
             if existing_wallet:
                 return True, existing_wallet['address'], None
             
-            # PLACEHOLDER: In production, use Web3 to generate wallet
-            # from web3 import Web3
-            # account = Web3().eth.account.create()
-            # address = account.address
-            # private_key = account.key.hex()
+            # Generate REAL wallet
+            account = Account.create()
+            address = account.address
+            private_key = account.key.hex()
             
-            # For now, generate a demo address
-            demo_address = f"0x{telegram_id:040x}"  # Creates Ethereum-like address
+            # Encrypt private key before storing
+            encrypted_key = encrypt_private_key(private_key)
             
-            # Store wallet info (in production, encrypt private key!)
+            # Store wallet info
             wallet_doc = {
                 "telegram_id": telegram_id,
-                "address": demo_address,
-                "private_key_encrypted": "DEMO_KEY_ENCRYPTED",  # Replace with actual encryption
+                "address": address,
+                "private_key_encrypted": encrypted_key,
                 "created_at": datetime.now(timezone.utc).isoformat(),
-                "network": "ethereum",  # or "polygon", "bsc", etc.
+                "network": "bsc_mainnet",
                 "usdt_contract": USDT_CONTRACT_ADDRESS
             }
             
             await self.db.wallets.insert_one(wallet_doc)
             
-            logger.info(f"Wallet generated for user {telegram_id}: {demo_address}")
-            return True, demo_address, None
+            logger.info(f"✅ REAL wallet generated for user {telegram_id}: {address}")
+            return True, address, None
             
         except Exception as e:
-            logger.error(f"Failed to generate wallet: {e}")
+            logger.error(f"❌ Failed to generate wallet: {e}")
             return False, "", str(e)
     
-    async def get_user_wallet(self, telegram_id: int) -> Optional[str]:
-        """Get user's wallet address"""
+    async def get_user_wallet(self, telegram_id: int) -> Optional[Dict]:
+        """Get user's wallet info"""
         wallet = await self.db.wallets.find_one(
             {"telegram_id": telegram_id},
-            {"_id": 0, "address": 1}
+            {"_id": 0}
         )
-        return wallet['address'] if wallet else None
+        return wallet
     
-    async def get_wallet_balance(self, telegram_id: int) -> float:
+    async def get_wallet_balance_from_blockchain(self, address: str) -> float:
         """
-        Get real USDT balance from blockchain
-        
-        PLACEHOLDER: Returns database balance for now
-        In production: Query blockchain via QuickNode
-        """
-        # PRODUCTION CODE (uncomment when ready):
-        # wallet_address = await self.get_user_wallet(telegram_id)
-        # if not wallet_address:
-        #     return 0.0
-        # 
-        # usdt_contract = web3.eth.contract(
-        #     address=USDT_CONTRACT_ADDRESS,
-        #     abi=USDT_ABI  # Load from file
-        # )
-        # balance_wei = usdt_contract.functions.balanceOf(wallet_address).call()
-        # balance = balance_wei / 1e6  # USDT has 6 decimals
-        # return balance
-        
-        # For now, return database balance
-        user = await self.db.users.find_one(
-            {"telegram_id": telegram_id},
-            {"_id": 0, "balance": 1}
-        )
-        return user.get('balance', 0.0) if user else 0.0
-
-
-class QuickNodeWebhookHandler:
-    """Handles webhooks from QuickNode for USDT transactions"""
-    
-    def __init__(self, db, balance_mgr):
-        self.db = db
-        self.balance_mgr = balance_mgr
-    
-    async def verify_transaction(self, tx_hash: str) -> Tuple[bool, Optional[Dict]]:
-        """
-        Verify transaction on blockchain
-        
-        Returns: (is_valid, transaction_data)
-        """
-        # PRODUCTION CODE (uncomment when ready):
-        # try:
-        #     tx = web3.eth.get_transaction(tx_hash)
-        #     tx_receipt = web3.eth.get_transaction_receipt(tx_hash)
-        #     
-        #     # Verify transaction is confirmed
-        #     if tx_receipt['status'] != 1:
-        #         return False, None
-        #     
-        #     # Verify it's a USDT transfer to our contract
-        #     # Decode transaction data
-        #     
-        #     return True, {
-        #         'from': tx['from'],
-        #         'to': tx['to'],
-        #         'value': decoded_value,
-        #         'block_number': tx_receipt['blockNumber']
-        #     }
-        # except Exception as e:
-        #     logger.error(f"Transaction verification failed: {e}")
-        #     return False, None
-        
-        # PLACEHOLDER: For demo, assume valid
-        logger.info(f"DEMO: Verifying transaction {tx_hash}")
-        return True, {
-            'from': '0xdemo_sender',
-            'to': '0xdemo_receiver',
-            'value': 100.0,
-            'block_number': 12345678
-        }
-    
-    async def handle_deposit_webhook(self, webhook_data: Dict) -> Tuple[bool, str]:
-        """
-        Process USDT deposit webhook from QuickNode
-        
-        Webhook data format (from QuickNode):
-        {
-            "tx_hash": "0x...",
-            "from_address": "0x...",
-            "to_address": "0x...",  # User's wallet address
-            "value": "100000000",  # Amount in smallest unit (USDT has 6 decimals)
-            "block_number": 12345678,
-            "confirmations": 12
-        }
+        Get REAL USDT balance from blockchain
         """
         try:
-            tx_hash = webhook_data.get('tx_hash')
-            to_address = webhook_data.get('to_address')
-            value_raw = int(webhook_data.get('value', 0))
-            confirmations = webhook_data.get('confirmations', 0)
-            
-            # Verify minimum confirmations (e.g., 12 blocks)
-            if confirmations < 12:
-                return False, "Insufficient confirmations"
-            
-            # Verify transaction on blockchain
-            is_valid, tx_data = await self.verify_transaction(tx_hash)
-            if not is_valid:
-                return False, "Invalid transaction"
-            
-            # Find user by wallet address
-            wallet = await self.db.wallets.find_one(
-                {"address": to_address},
-                {"_id": 0, "telegram_id": 1}
-            )
-            
-            if not wallet:
-                return False, "Wallet not found"
-            
-            # Convert from smallest unit (USDT has 6 decimals)
-            amount = value_raw / 1e6
-            
-            # Credit user's balance
-            success, message, transaction = await self.balance_mgr.deposit(
-                telegram_id=wallet['telegram_id'],
-                amount=amount,
-                description=f"USDT deposit (TX: {tx_hash[:10]}...)"
-            )
-            
-            if success:
-                logger.info(f"USDT deposit processed: {amount} USDT to user {wallet['telegram_id']}")
-                return True, "Deposit processed"
-            else:
-                return False, message
-                
+            checksum_address = Web3.to_checksum_address(address)
+            balance_wei = usdt_contract.functions.balanceOf(checksum_address).call()
+            # USDT has 18 decimals on BSC
+            balance = float(balance_wei) / 1e18
+            return balance
         except Exception as e:
-            logger.error(f"Webhook processing failed: {e}")
-            return False, str(e)
+            logger.error(f"❌ Failed to get blockchain balance: {e}")
+            return 0.0
+    
+    async def sync_balance_from_blockchain(self, telegram_id: int) -> Tuple[bool, float]:
+        """
+        Sync user's database balance with blockchain balance
+        """
+        try:
+            wallet = await self.get_user_wallet(telegram_id)
+            if not wallet:
+                return False, 0.0
+            
+            # Get real balance from blockchain
+            blockchain_balance = await self.get_wallet_balance_from_blockchain(wallet['address'])
+            
+            # Update database balance
+            await self.db.users.update_one(
+                {"telegram_id": telegram_id},
+                {"$set": {"balance": blockchain_balance}}
+            )
+            
+            logger.info(f"🔄 Synced balance for user {telegram_id}: {blockchain_balance} USDT")
+            return True, blockchain_balance
+            
+        except Exception as e:
+            logger.error(f"❌ Balance sync failed: {e}")
+            return False, 0.0
 
 
-class USDTWithdrawalProcessor:
-    """Processes USDT withdrawals to user wallets"""
+class RealDepositMonitor:
+    """Monitors REAL USDT deposits via QuickNode"""
     
     def __init__(self, db, balance_mgr):
         self.db = db
         self.balance_mgr = balance_mgr
+    
+    async def check_pending_deposits(self) -> List[Dict]:
+        """
+        Check for USDT transfers to user wallets
+        Should be called periodically (via cron or background task)
+        """
+        try:
+            # Get all user wallets
+            wallets = await self.db.wallets.find({}, {"_id": 0}).to_list(1000)
+            
+            # Get latest block
+            latest_block = web3.eth.block_number
+            
+            deposits_found = []
+            
+            for wallet in wallets:
+                address = wallet['address']
+                telegram_id = wallet['telegram_id']
+                
+                # Get last processed block for this wallet
+                last_block = wallet.get('last_processed_block', latest_block - 1000)
+                
+                # Get Transfer events to this address
+                transfer_filter = usdt_contract.events.Transfer.create_filter(
+                    from_block=last_block,
+                    to_block='latest',
+                    argument_filters={'to': Web3.to_checksum_address(address)}
+                )
+                
+                events = transfer_filter.get_all_entries()
+                
+                for event in events:
+                    tx_hash = event['transactionHash'].hex()
+                    amount_wei = event['args']['value']
+                    amount = float(amount_wei) / 1e18
+                    block_number = event['blockNumber']
+                    
+                    # Check if already processed
+                    existing_tx = await self.db.transactions.find_one(
+                        {"game_id": tx_hash}  # Using game_id field to store tx_hash
+                    )
+                    
+                    if existing_tx:
+                        continue  # Already processed
+                    
+                    # Verify confirmations
+                    confirmations = latest_block - block_number
+                    
+                    if confirmations >= MIN_CONFIRMATIONS:
+                        # Credit user balance
+                        success, message, transaction = await self.balance_mgr.deposit(
+                            telegram_id=telegram_id,
+                            amount=amount,
+                            description=f"USDT deposit (TX: {tx_hash[:10]}...)"
+                        )
+                        
+                        if success:
+                            # Mark transaction as processed
+                            await self.db.wallets.update_one(
+                                {"telegram_id": telegram_id},
+                                {"$set": {"last_processed_block": block_number}}
+                            )
+                            
+                            deposits_found.append({
+                                "telegram_id": telegram_id,
+                                "amount": amount,
+                                "tx_hash": tx_hash,
+                                "confirmations": confirmations
+                            })
+                            
+                            logger.info(f"💰 REAL deposit processed: {amount} USDT to user {telegram_id} (TX: {tx_hash})")
+            
+            return deposits_found
+            
+        except Exception as e:
+            logger.error(f"❌ Deposit monitoring failed: {e}")
+            return []
+
+
+class RealWithdrawalProcessor:
+    """Processes REAL USDT withdrawals on BSC"""
+    
+    def __init__(self, db, balance_mgr):
+        self.db = db
+        self.balance_mgr = balance_mgr
+        # Platform wallet for gas fees (should be funded with BNB)
+        self.platform_wallet_address = os.environ.get('PLATFORM_WALLET_ADDRESS')
+        self.platform_wallet_private_key = os.environ.get('PLATFORM_WALLET_PRIVATE_KEY')
     
     async def process_withdrawal(
         self,
@@ -234,8 +255,7 @@ class USDTWithdrawalProcessor:
         destination_address: str
     ) -> Tuple[bool, str, Optional[str]]:
         """
-        Process USDT withdrawal to external address
-        
+        Process REAL USDT withdrawal to external address
         Returns: (success, message, tx_hash)
         """
         try:
@@ -253,84 +273,83 @@ class USDTWithdrawalProcessor:
             if not wallet:
                 return False, "Wallet not found", None
             
-            # PRODUCTION CODE (uncomment when ready):
-            # # Load encrypted private key
-            # private_key = decrypt_private_key(wallet['private_key_encrypted'])
-            # 
-            # # Build USDT transfer transaction
-            # usdt_contract = web3.eth.contract(
-            #     address=USDT_CONTRACT_ADDRESS,
-            #     abi=USDT_ABI
-            # )
-            # 
-            # # Convert amount to smallest unit (6 decimals for USDT)
-            # amount_wei = int(amount * 1e6)
-            # 
-            # # Build transaction
-            # nonce = web3.eth.get_transaction_count(wallet['address'])
-            # tx = usdt_contract.functions.transfer(
-            #     destination_address,
-            #     amount_wei
-            # ).build_transaction({
-            #     'from': wallet['address'],
-            #     'nonce': nonce,
-            #     'gas': 100000,
-            #     'gasPrice': web3.eth.gas_price
-            # })
-            # 
-            # # Sign transaction
-            # signed_tx = web3.eth.account.sign_transaction(tx, private_key)
-            # 
-            # # Send transaction
-            # tx_hash = web3.eth.send_raw_transaction(signed_tx.rawTransaction)
-            # tx_hash_hex = web3.to_hex(tx_hash)
-            # 
-            # # Wait for confirmation (async)
-            # # In production, use background task or queue
+            # Decrypt private key
+            private_key = decrypt_private_key(wallet['private_key_encrypted'])
+            account = Account.from_key(private_key)
             
-            # PLACEHOLDER: For demo, generate fake tx hash
-            tx_hash_hex = f"0xdemo_withdrawal_{telegram_id}_{int(datetime.now().timestamp())}"
+            # Convert amount to wei (18 decimals for USDT on BSC)
+            amount_wei = int(amount * 1e18)
             
-            # Deduct from user balance
+            # Build transaction
+            nonce = web3.eth.get_transaction_count(account.address)
+            
+            # Get current gas price
+            gas_price = web3.eth.gas_price
+            
+            # Build USDT transfer transaction
+            tx = usdt_contract.functions.transfer(
+                Web3.to_checksum_address(destination_address),
+                amount_wei
+            ).build_transaction({
+                'from': account.address,
+                'nonce': nonce,
+                'gas': 100000,  # Typical for BEP20 transfer
+                'gasPrice': gas_price,
+                'chainId': 56  # BSC Mainnet
+            })
+            
+            # Sign transaction
+            signed_tx = web3.eth.account.sign_transaction(tx, private_key)
+            
+            # Send transaction
+            tx_hash = web3.eth.send_raw_transaction(signed_tx.rawTransaction)
+            tx_hash_hex = tx_hash.hex()
+            
+            # Deduct from user balance immediately
             success, message, transaction = await self.balance_mgr.withdraw(
                 telegram_id=telegram_id,
                 amount=amount
             )
             
             if success:
-                # Log withdrawal transaction
+                # Log withdrawal
                 await self.db.withdrawals.insert_one({
                     "telegram_id": telegram_id,
                     "amount": amount,
                     "destination_address": destination_address,
                     "tx_hash": tx_hash_hex,
-                    "status": "pending",  # Will be "confirmed" after blockchain confirmation
+                    "status": "pending",
                     "created_at": datetime.now(timezone.utc).isoformat()
                 })
                 
-                logger.info(f"Withdrawal initiated: {amount} USDT from user {telegram_id}")
+                logger.info(f"💸 REAL withdrawal sent: {amount} USDT from user {telegram_id} (TX: {tx_hash_hex})")
                 return True, "Withdrawal processing", tx_hash_hex
             else:
                 return False, message, None
                 
         except Exception as e:
-            logger.error(f"Withdrawal processing failed: {e}")
+            logger.error(f"❌ Withdrawal failed: {e}")
             return False, str(e), None
 
 
-# Export instances (initialized in server.py)
+# Initialize services
 wallet_manager = None
-webhook_handler = None
+deposit_monitor = None
 withdrawal_processor = None
 
 
-def initialize_blockchain_services(db, balance_mgr):
-    """Initialize blockchain services with database and balance manager"""
-    global wallet_manager, webhook_handler, withdrawal_processor
+def initialize_real_blockchain_services(db, balance_mgr):
+    """Initialize REAL blockchain services"""
+    global wallet_manager, deposit_monitor, withdrawal_processor
     
-    wallet_manager = BlockchainWalletManager(db)
-    webhook_handler = QuickNodeWebhookHandler(db, balance_mgr)
-    withdrawal_processor = USDTWithdrawalProcessor(db, balance_mgr)
+    # Verify Web3 connection
+    if not web3.is_connected():
+        raise Exception("❌ Failed to connect to QuickNode BSC endpoint")
     
-    logger.info("Blockchain services initialized (DEMO MODE)")
-    logger.info("To enable real USDT: Set QUICKNODE_URL and uncomment Web3 code")
+    wallet_manager = RealBlockchainWalletManager(db)
+    deposit_monitor = RealDepositMonitor(db, balance_mgr)
+    withdrawal_processor = RealWithdrawalProcessor(db, balance_mgr)
+    
+    logger.info("✅ REAL blockchain services initialized (BSC Mainnet)")
+    logger.info("💰 All balances backed by REAL USDT on-chain")
+    logger.info("⚠️  NO demo or simulated logic - PRODUCTION MODE")
