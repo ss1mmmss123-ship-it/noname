@@ -101,16 +101,15 @@ function AppWrapper() {
   }
 
   return (
-    <AppContext.Provider value={{ user, setUser, soundEnabled, setSoundEnabled, handleDepositClick, handleWithdrawClick }}>
+    <AppContext.Provider value={{ user, setUser, soundEnabled, setSoundEnabled, handleDepositClick }}>
       <div className="App min-h-screen bg-[var(--background)]">
         <Toaster position="top-center" richColors />
         <BalanceDisplay onDepositClick={handleDepositClick} />
-        <DepositWithdrawModal 
+        <RealDepositModal 
           isOpen={showDepositModal} 
           onClose={(success) => {
             setShowDepositModal(false);
           }}
-          mode={depositMode}
         />
         <BrowserRouter>
           <Routes>
