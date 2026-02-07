@@ -25,6 +25,8 @@ from game_logic import (
     is_player_turn, player_has_card, remove_card_from_hand
 )
 from telegram_auth import validate_telegram_init_data, get_bot_token
+from websocket_manager import manager
+from balance_manager import BalanceManager
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
