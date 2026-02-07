@@ -840,48 +840,45 @@ async def websocket_endpoint(websocket: WebSocket, game_id: str, telegram_id: in
         logger.error(f"WebSocket error: {e}")
 
 
-# ==================== BLOCKCHAIN / QUICKNODE INTEGRATION ====================
+# ==================== REAL BLOCKCHAIN INTEGRATION (BSC MAINNET) ====================
 
 @api_router.get("/wallet/address/{telegram_id}")
-async def get_wallet_address(telegram_id: int):
-    """Get or create user's USDT wallet address"""
+async def get_real_wallet_address(telegram_id: int):
+    """Get or create user's REAL USDT wallet on BSC"""
     success, address, error = await wallet_manager.generate_user_wallet(telegram_id)
     
     if success:
+        # Sync balance from blockchain
+        await wallet_manager.sync_balance_from_blockchain(telegram_id)
+        
         return {
             "success": True,
             "address": address,
-            "network": "ethereum",  # or polygon, bsc
-            "usdt_contract": "0xdac17f958d2ee523a2206206994597c13d831ec7"
+            "network": "bsc_mainnet",
+            "usdt_contract": "0x55d398326f99059fF775485246999027B3197955",
+            "explorer_url": f"https://bscscan.com/address/{address}"
         }
     else:
         raise HTTPException(status_code=500, detail=error)
 
 
-@api_router.post("/webhook/quicknode/usdt-deposit")
-async def quicknode_deposit_webhook(webhook_data: dict):
+@api_router.post("/blockchain/check-deposits")
+async def check_pending_deposits():
     """
-    Webhook endpoint for QuickNode USDT deposit notifications
-    
-    QuickNode Configuration:
-    1. Create webhook at https://quicknode.com
-    2. Set URL: https://your-app.com/api/webhook/quicknode/usdt-deposit
-    3. Filter: USDT contract transfers
-    4. Confirmations: 12 blocks minimum
+    Check for pending USDT deposits
+    This should be called periodically by a cron job or background task
     """
-    success, message = await webhook_handler.handle_deposit_webhook(webhook_data)
-    
-    if success:
-        return {"status": "processed", "message": message}
-    else:
-        logger.error(f"Webhook processing failed: {message}")
-        return {"status": "failed", "message": message}
+    deposits = await deposit_monitor.check_pending_deposits()
+    return {
+        "deposits_found": len(deposits),
+        "deposits": deposits
+    }
 
 
-@api_router.post("/balance/withdraw-usdt")
-async def withdraw_usdt(request: dict):
+@api_router.post("/balance/withdraw-usdt-real")
+async def withdraw_real_usdt(request: dict):
     """
-    Withdraw USDT to external wallet address
+    Withdraw REAL USDT to external wallet address (BSC)
     
     Request: {
         "telegram_id": 12345,
@@ -907,24 +904,50 @@ async def withdraw_usdt(request: dict):
             "success": True,
             "message": message,
             "tx_hash": tx_hash,
-            "explorer_url": f"https://etherscan.io/tx/{tx_hash}"
+            "explorer_url": f"https://bscscan.com/tx/{tx_hash}",
+            "network": "bsc_mainnet"
         }
     else:
         raise HTTPException(status_code=400, detail=message)
 
 
+@api_router.get("/balance/sync-from-blockchain/{telegram_id}")
+async def sync_balance_from_blockchain(telegram_id: int):
+    """
+    Manually sync user's balance from blockchain
+    """
+    success, balance = await wallet_manager.sync_balance_from_blockchain(telegram_id)
+    
+    if success:
+        return {
+            "success": True,
+            "balance": balance,
+            "source": "blockchain",
+            "network": "bsc_mainnet"
+        }
+    else:
+        raise HTTPException(status_code=500, detail="Failed to sync balance")
+
+
 @api_router.get("/wallet/blockchain-balance/{telegram_id}")
-async def get_blockchain_balance(telegram_id: int):
+async def get_real_blockchain_balance(telegram_id: int):
     """
-    Get real USDT balance from blockchain (via QuickNode)
-    Currently returns database balance (placeholder)
+    Get user's REAL USDT balance directly from blockchain
     """
-    balance = await wallet_manager.get_wallet_balance(telegram_id)
+    wallet = await wallet_manager.get_user_wallet(telegram_id)
+    
+    if not wallet:
+        raise HTTPException(status_code=404, detail="Wallet not found")
+    
+    balance = await wallet_manager.get_wallet_balance_from_blockchain(wallet['address'])
+    
     return {
         "telegram_id": telegram_id,
         "balance": balance,
         "currency": "USDT",
-        "source": "simulated"  # Change to "blockchain" when live
+        "source": "blockchain",
+        "network": "bsc_mainnet",
+        "contract": "0x55d398326f99059fF775485246999027B3197955"
     }
 
 
