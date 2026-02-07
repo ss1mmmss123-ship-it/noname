@@ -91,6 +91,7 @@ class User(BaseModel):
     first_name: str
     last_name: Optional[str] = None
     photo_url: Optional[str] = None
+    balance: float = 0.0  # User's current balance
     games_played: int = 0
     games_won: int = 0
     games_lost: int = 0
