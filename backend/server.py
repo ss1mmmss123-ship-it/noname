@@ -329,6 +329,13 @@ async def attack(game_id: str, request: PlayCardRequest):
         {"$set": game_dict}
     )
     
+    # Broadcast WebSocket update
+    await manager.send_game_update(game_id, "game_update", {
+        "action": "attack",
+        "card": request.card.model_dump(),
+        "game_state": game_dict
+    })
+    
     return {"success": True, "message": "Card played"}
 
 
