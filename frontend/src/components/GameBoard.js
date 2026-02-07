@@ -1,11 +1,12 @@
-import React, { useContext, useEffect, useState } from 'react';
+import React, { useContext, useEffect, useState, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { AppContext } from '../App';
 import axios from 'axios';
 import { motion, AnimatePresence } from 'framer-motion';
 import PlayingCard from './PlayingCard';
-import { Shield, Swords, Hand, ArrowRight, Trophy, Home } from 'lucide-react';
+import { Shield, Swords, Hand, ArrowRight, Trophy, Home, Lock, Coins } from 'lucide-react';
 import { toast } from 'sonner';
+import useWebSocket from '../hooks/useWebSocket';
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
@@ -13,17 +14,35 @@ const API = `${BACKEND_URL}/api`;
 function GameBoard() {
   const { gameId } = useParams();
   const navigate = useNavigate();
-  const { user, soundEnabled } = useContext(AppContext);
+  const { user } = useContext(AppContext);
   const [game, setGame] = useState(null);
   const [selectedCard, setSelectedCard] = useState(null);
   const [loading, setLoading] = useState(true);
   const [myPlayerIndex, setMyPlayerIndex] = useState(null);
   const [opponentPlayerIndex, setOpponentPlayerIndex] = useState(null);
+  const [matchInfo, setMatchInfo] = useState(null);
+
+  // WebSocket connection for real-time updates
+  const handleGameUpdate = useCallback((gameData) => {
+    setGame(gameData);
+
+    // Find player indices
+    if (gameData.players) {
+      const myIdx = gameData.players.findIndex(p => p.telegram_id === user.telegram_id);
+      const oppIdx = myIdx === 0 ? 1 : 0;
+      setMyPlayerIndex(myIdx);
+      setOpponentPlayerIndex(oppIdx);
+    }
+
+    setLoading(false);
+  }, [user]);
+
+  const { isConnected } = useWebSocket(gameId, user?.telegram_id, handleGameUpdate);
 
   useEffect(() => {
+    // Fetch initial game state and match info
     fetchGame();
-    const interval = setInterval(fetchGame, 2000); // Poll every 2 seconds
-    return () => clearInterval(interval);
+    fetchMatchInfo();
   }, [gameId]);
 
   const fetchGame = async () => {
@@ -31,20 +50,27 @@ function GameBoard() {
       const response = await axios.get(`${API}/game/${gameId}`, {
         params: { telegram_id: user.telegram_id }
       });
-      const gameData = response.data;
-      setGame(gameData);
-
-      // Find player indices
-      const myIdx = gameData.players.findIndex(p => p.telegram_id === user.telegram_id);
-      const oppIdx = myIdx === 0 ? 1 : 0;
-      setMyPlayerIndex(myIdx);
-      setOpponentPlayerIndex(oppIdx);
-
-      setLoading(false);
+      handleGameUpdate(response.data);
     } catch (error) {
       console.error('Failed to fetch game:', error);
       toast.error('Failed to load game');
       setLoading(false);
+    }
+  };
+
+  const fetchMatchInfo = async () => {
+    try {
+      // Check if this is a staked match
+      const response = await axios.get(`${API}/matchmaking/staked/status/${user.telegram_id}`);
+      if (response.data.status === 'matched' && response.data.game_id === gameId) {
+        setMatchInfo({
+          stake_amount: response.data.stake_amount,
+          is_staked: true
+        });
+      }
+    } catch (error) {
+      // Not a staked match or error - that's fine
+      console.log('Not a staked match');
     }
   };
 
@@ -60,8 +86,7 @@ function GameBoard() {
         card: selectedCard
       });
       setSelectedCard(null);
-      toast.success('Card played!');
-      await fetchGame();
+      // WebSocket will update game state
     } catch (error) {
       toast.error(error.response?.data?.detail || 'Invalid move');
     }
@@ -79,8 +104,7 @@ function GameBoard() {
         card: selectedCard
       });
       setSelectedCard(null);
-      toast.success('Defense successful!');
-      await fetchGame();
+      // WebSocket will update game state
     } catch (error) {
       toast.error(error.response?.data?.detail || 'Invalid defense');
     }
@@ -88,12 +112,11 @@ function GameBoard() {
 
   const takeCards = async () => {
     try {
-      const response = await axios.post(`${API}/game/${gameId}/take`, {
+      await axios.post(`${API}/game/${gameId}/take`, {
         telegram_id: user.telegram_id,
         action: 'take'
       });
-      toast.info('You took the cards');
-      await fetchGame();
+      // WebSocket will update game state
     } catch (error) {
       toast.error(error.response?.data?.detail || 'Cannot take cards');
     }
@@ -105,9 +128,8 @@ function GameBoard() {
         telegram_id: user.telegram_id,
         action: 'pass'
       });
-      toast.success('Round ended');
       setSelectedCard(null);
-      await fetchGame();
+      // WebSocket will update game state
     } catch (error) {
       toast.error(error.response?.data?.detail || 'Cannot pass yet');
     }
@@ -119,6 +141,9 @@ function GameBoard() {
         <div className="text-center">
           <div className="text-6xl mb-4 animate-pulse">🃏</div>
           <p className="text-[var(--text-secondary)]">Loading game...</p>
+          <p className="text-xs text-[var(--text-secondary)] mt-2">
+            {isConnected ? '🟢 Connected' : '🔴 Connecting...'}
+          </p>
         </div>
       </div>
     );
@@ -151,6 +176,13 @@ function GameBoard() {
   const canTake = !isMyTurn && game.waiting_for_defense && !isGameOver;
 
   if (isGameOver) {
+    // Calculate payout for staked matches
+    const payout = matchInfo?.is_staked
+      ? iWon
+        ? (matchInfo.stake_amount * 1.9).toFixed(2) // Own stake + 90% of opponent
+        : 0
+      : null;
+
     return (
       <div className="min-h-screen flex items-center justify-center p-4 felt-texture"
            style={{
@@ -161,13 +193,42 @@ function GameBoard() {
           animate={{ opacity: 1, scale: 1 }}
           className="text-center bg-[var(--surface)] p-8 rounded-2xl border-2 border-[var(--border)] max-w-md w-full"
         >
-          <Trophy size={64} className="mx-auto mb-4 text-[var(--secondary)]" />
+          <Trophy size={64} className={`mx-auto mb-4 ${iWon ? 'text-[var(--secondary)]' : 'text-[var(--accent)]'}`} />
           <h2 className="text-4xl font-bold font-['Playfair_Display'] mb-4 text-[var(--text-primary)]">
             {iWon ? 'Victory!' : 'Defeat'}
           </h2>
           <p className="text-xl text-[var(--text-secondary)] mb-6">
             {iWon ? `${opponent.first_name} is the Durak!` : 'You are the Durak!'}
           </p>
+
+          {/* Payout Info for Staked Matches */}
+          {matchInfo?.is_staked && (
+            <motion.div
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              className={`mb-6 p-4 rounded-lg border-2 ${
+                iWon
+                  ? 'bg-green-500/10 border-green-500/30'
+                  : 'bg-red-500/10 border-red-500/30'
+              }`}
+            >
+              <div className="flex items-center justify-center gap-2 mb-2">
+                <Coins size={24} className={iWon ? 'text-green-400' : 'text-red-400'} />
+                <span className="text-sm text-[var(--text-secondary)] uppercase tracking-widest">
+                  {iWon ? 'You Earned' : 'You Lost'}
+                </span>
+              </div>
+              <div className={`text-3xl font-bold ${iWon ? 'text-green-400' : 'text-red-400'}`}>
+                {iWon ? `+${payout}` : `-${matchInfo.stake_amount.toFixed(2)}`} USDT
+              </div>
+              {iWon && (
+                <p className="text-xs text-[var(--text-secondary)] mt-2">
+                  Stake returned + 90% of opponent's stake
+                </p>
+              )}
+            </motion.div>
+          )}
+
           <div className="space-y-3">
             <button
               data-testid="play-again-button"
@@ -196,6 +257,32 @@ function GameBoard() {
            background: 'radial-gradient(circle at center, #065F46 0%, #022C22 100%)'
          }}>
       
+      {/* Stake Info Banner */}
+      {matchInfo?.is_staked && (
+        <motion.div
+          initial={{ opacity: 0, y: -20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="mb-3 bg-[var(--secondary)]/20 border border-[var(--secondary)]/30 rounded-lg p-3 flex items-center justify-between"
+        >
+          <div className="flex items-center gap-2">
+            <Lock size={18} className="text-[var(--secondary)]" />
+            <span className="text-sm text-[var(--text-primary)] font-semibold">
+              Stake: {matchInfo.stake_amount.toFixed(2)} USDT
+            </span>
+          </div>
+          <div className="text-xs text-[var(--text-secondary)]">
+            Winner gets {(matchInfo.stake_amount * 1.9).toFixed(2)} USDT
+          </div>
+        </motion.div>
+      )}
+
+      {/* Connection Status */}
+      {!isConnected && (
+        <div className="mb-2 text-center text-xs text-yellow-400">
+          🔄 Reconnecting...
+        </div>
+      )}
+
       {/* Top Bar - Opponent */}
       <div className="mb-4">
         <div className="flex items-center justify-between bg-[var(--surface)]/50 backdrop-blur-sm p-3 rounded-xl border border-[var(--border)]">
