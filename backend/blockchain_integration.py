@@ -28,7 +28,7 @@ logger = logging.getLogger(__name__)
 QUICKNODE_URL = os.environ.get('QUICKNODE_URL')
 USDT_CONTRACT_ADDRESS = os.environ.get('USDT_CONTRACT_ADDRESS', '0x55d398326f99059fF775485246999027B3197955')
 MIN_CONFIRMATIONS = int(os.environ.get('MIN_CONFIRMATIONS', 1))
-WALLET_ENCRYPTION_KEY = os.environ.get('WALLET_ENCRYPTION_KEY')
+WALLET_ENCRYPTION_KEY = os.environ.get('WALLET_ENCRYPTION_KEY', 'L1VYae2Q5_zPzEts95Qz5y7cNQxGYBk2Lzb_ZORVAyc=')
 
 # Initialize Web3
 web3 = Web3(Web3.HTTPProvider(QUICKNODE_URL))
@@ -40,8 +40,16 @@ USDT_ABI = json.loads('[{"constant":true,"inputs":[{"name":"who","type":"address
 # Initialize USDT contract
 usdt_contract = web3.eth.contract(address=Web3.to_checksum_address(USDT_CONTRACT_ADDRESS), abi=USDT_ABI)
 
-# Encryption setup
-cipher = Fernet(base64.urlsafe_b64encode(WALLET_ENCRYPTION_KEY.encode().ljust(32)[:32]))
+# Encryption setup - initialize cipher lazily
+cipher = None
+
+def get_cipher():
+    """Get or initialize cipher"""
+    global cipher
+    if cipher is None:
+        key = WALLET_ENCRYPTION_KEY.encode().ljust(32)[:32]
+        cipher = Fernet(base64.urlsafe_b64encode(key))
+    return cipher
 
 
 def encrypt_private_key(private_key: str) -> str:
