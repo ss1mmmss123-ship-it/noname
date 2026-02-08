@@ -52,7 +52,7 @@ staked_queues = {}  # stake_amount -> [telegram_ids]
 balance_mgr = BalanceManager(db)
 
 # Initialize REAL blockchain services (BSC Mainnet)
-initialize_real_blockchain_services(db, balance_mgr)
+blockchain_integration.initialize_real_blockchain_services(db, balance_mgr)
 
 # Configure logging
 
