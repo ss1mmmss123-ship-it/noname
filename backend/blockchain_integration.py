@@ -350,9 +350,13 @@ def initialize_real_blockchain_services(db, balance_mgr):
     """Initialize REAL blockchain services"""
     global wallet_manager, deposit_monitor, withdrawal_processor
     
-    # Verify Web3 connection
-    if not web3.is_connected():
-        raise Exception("❌ Failed to connect to QuickNode BSC endpoint")
+    # Verify Web3 connection (with retry)
+    try:
+        is_connected = web3.is_connected()
+        if not is_connected:
+            logger.warning("⚠️ QuickNode connection not immediately available, will retry on first request")
+    except Exception as e:
+        logger.warning(f"⚠️ QuickNode connection check failed: {e}, will retry on first request")
     
     wallet_manager = RealBlockchainWalletManager(db)
     deposit_monitor = RealDepositMonitor(db, balance_mgr)
