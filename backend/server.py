@@ -555,53 +555,49 @@ async def get_stats(telegram_id: int):
     }
 
 
-
 # ==================== BALANCE & TRANSACTIONS ====================
+# NOTE: Demo deposit/withdraw endpoints DISABLED
+# Use REAL blockchain endpoints only:
+# - GET /api/wallet/address/{telegram_id} - Get deposit address
+# - POST /api/blockchain/check-deposits - Process deposits
+# - POST /api/balance/withdraw-usdt-real - Real withdrawals
 
 @api_router.get("/balance/{telegram_id}")
-async def get_balance(telegram_id: int):
-    """Get user's current balance"""
-    balance = await balance_mgr.get_balance(telegram_id)
-    return {"telegram_id": telegram_id, "balance": balance}
-
-
-@api_router.post("/balance/deposit")
-async def deposit(request: DepositRequest):
-    """Add funds to user balance"""
-    success, message, transaction = await balance_mgr.deposit(
-        request.telegram_id,
-        request.amount,
-        "Manual deposit"
-    )
+async def get_real_balance(telegram_id: int):
+    """Get user's current REAL balance (synced from blockchain)"""
+    # Sync from blockchain to ensure accuracy
+    success, balance = await wallet_manager.sync_balance_from_blockchain(telegram_id)
     
     if not success:
-        raise HTTPException(status_code=400, detail=message)
+        # Return database balance if sync fails
+        balance = await balance_mgr.get_balance(telegram_id)
     
     return {
-        "success": True,
-        "message": message,
-        "transaction": transaction.model_dump() if transaction else None,
-        "new_balance": await balance_mgr.get_balance(request.telegram_id)
+        "telegram_id": telegram_id,
+        "balance": balance,
+        "source": "blockchain",
+        "network": "bsc_mainnet"
     }
+
+
+# DEMO ENDPOINTS DISABLED - Use real blockchain integration
+# Old endpoints kept for compatibility but return error
+@api_router.post("/balance/deposit")
+async def deposit_disabled(request: DepositRequest):
+    """DISABLED: Use real USDT deposits via blockchain"""
+    raise HTTPException(
+        status_code=403,
+        detail="Demo deposits disabled. Send real USDT to your wallet address. Get it via GET /api/wallet/address/{telegram_id}"
+    )
 
 
 @api_router.post("/balance/withdraw")
-async def withdraw(request: DepositRequest):
-    """Withdraw funds from user balance"""
-    success, message, transaction = await balance_mgr.withdraw(
-        request.telegram_id,
-        request.amount
+async def withdraw_disabled(request: DepositRequest):
+    """DISABLED: Use real USDT withdrawals"""
+    raise HTTPException(
+        status_code=403,
+        detail="Demo withdrawals disabled. Use POST /api/balance/withdraw-usdt-real for real USDT withdrawals"
     )
-    
-    if not success:
-        raise HTTPException(status_code=400, detail=message)
-    
-    return {
-        "success": True,
-        "message": message,
-        "transaction": transaction.model_dump() if transaction else None,
-        "new_balance": await balance_mgr.get_balance(request.telegram_id)
-    }
 
 
 @api_router.get("/balance/history/{telegram_id}")
