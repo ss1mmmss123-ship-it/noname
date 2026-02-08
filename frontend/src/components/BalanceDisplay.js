@@ -37,6 +37,13 @@ function BalanceDisplay({ onDepositClick }) {
       setIsLoading(false);
     } catch (error) {
       console.error('Failed to fetch balance:', error);
+      // Try syncing from blockchain
+      try {
+        const syncResponse = await axios.get(`${API}/balance/sync-from-blockchain/${user.telegram_id}`);
+        setBalance(syncResponse.data.balance);
+      } catch (syncError) {
+        console.error('Failed to sync from blockchain:', syncError);
+      }
       setIsLoading(false);
     }
   };
