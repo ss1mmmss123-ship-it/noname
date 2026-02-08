@@ -15,6 +15,13 @@ from typing import Optional, Dict, Tuple, List
 import os
 import logging
 from datetime import datetime, timezone
+from pathlib import Path
+from dotenv import load_dotenv
+
+# Load environment variables
+ROOT_DIR = Path(__file__).parent
+load_dotenv(ROOT_DIR / '.env')
+
 from web3 import Web3
 from web3.middleware import geth_poa_middleware
 from eth_account import Account
