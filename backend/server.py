@@ -838,11 +838,11 @@ async def websocket_endpoint(websocket: WebSocket, game_id: str, telegram_id: in
 @api_router.get("/wallet/address/{telegram_id}")
 async def get_real_wallet_address(telegram_id: int):
     """Get or create user's REAL USDT wallet on BSC"""
-    success, address, error = await wallet_manager.generate_user_wallet(telegram_id)
+    success, address, error = await blockchain_integration.wallet_manager.generate_user_wallet(telegram_id)
     
     if success:
         # Sync balance from blockchain
-        await wallet_manager.sync_balance_from_blockchain(telegram_id)
+        await blockchain_integration.wallet_manager.sync_balance_from_blockchain(telegram_id)
         
         return {
             "success": True,
@@ -857,11 +857,8 @@ async def get_real_wallet_address(telegram_id: int):
 
 @api_router.post("/blockchain/check-deposits")
 async def check_pending_deposits():
-    """
-    Check for pending USDT deposits
-    This should be called periodically by a cron job or background task
-    """
-    deposits = await deposit_monitor.check_pending_deposits()
+    """Check for pending USDT deposits"""
+    deposits = await blockchain_integration.deposit_monitor.check_pending_deposits()
     return {
         "deposits_found": len(deposits),
         "deposits": deposits
@@ -870,15 +867,7 @@ async def check_pending_deposits():
 
 @api_router.post("/balance/withdraw-usdt-real")
 async def withdraw_real_usdt(request: dict):
-    """
-    Withdraw REAL USDT to external wallet address (BSC)
-    
-    Request: {
-        "telegram_id": 12345,
-        "amount": 50.00,
-        "destination_address": "0x..."
-    }
-    """
+    """Withdraw REAL USDT to external wallet address (BSC)"""
     telegram_id = request.get('telegram_id')
     amount = request.get('amount')
     destination_address = request.get('destination_address')
@@ -886,7 +875,7 @@ async def withdraw_real_usdt(request: dict):
     if not all([telegram_id, amount, destination_address]):
         raise HTTPException(status_code=400, detail="Missing required fields")
     
-    success, message, tx_hash = await withdrawal_processor.process_withdrawal(
+    success, message, tx_hash = await blockchain_integration.withdrawal_processor.process_withdrawal(
         telegram_id=telegram_id,
         amount=amount,
         destination_address=destination_address
@@ -906,10 +895,8 @@ async def withdraw_real_usdt(request: dict):
 
 @api_router.get("/balance/sync-from-blockchain/{telegram_id}")
 async def sync_balance_from_blockchain(telegram_id: int):
-    """
-    Manually sync user's balance from blockchain
-    """
-    success, balance = await wallet_manager.sync_balance_from_blockchain(telegram_id)
+    """Manually sync user's balance from blockchain"""
+    success, balance = await blockchain_integration.wallet_manager.sync_balance_from_blockchain(telegram_id)
     
     if success:
         return {
@@ -924,15 +911,13 @@ async def sync_balance_from_blockchain(telegram_id: int):
 
 @api_router.get("/wallet/blockchain-balance/{telegram_id}")
 async def get_real_blockchain_balance(telegram_id: int):
-    """
-    Get user's REAL USDT balance directly from blockchain
-    """
-    wallet = await wallet_manager.get_user_wallet(telegram_id)
+    """Get user's REAL USDT balance directly from blockchain"""
+    wallet = await blockchain_integration.wallet_manager.get_user_wallet(telegram_id)
     
     if not wallet:
         raise HTTPException(status_code=404, detail="Wallet not found")
     
-    balance = await wallet_manager.get_wallet_balance_from_blockchain(wallet['address'])
+    balance = await blockchain_integration.wallet_manager.get_wallet_balance_from_blockchain(wallet['address'])
     
     return {
         "telegram_id": telegram_id,
