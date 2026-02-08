@@ -54,12 +54,12 @@ def get_cipher():
 
 def encrypt_private_key(private_key: str) -> str:
     """Encrypt private key for storage"""
-    return cipher.encrypt(private_key.encode()).decode()
+    return get_cipher().encrypt(private_key.encode()).decode()
 
 
 def decrypt_private_key(encrypted_key: str) -> str:
     """Decrypt private key for use"""
-    return cipher.decrypt(encrypted_key.encode()).decode()
+    return get_cipher().decrypt(encrypted_key.encode()).decode()
 
 
 class RealBlockchainWalletManager:
