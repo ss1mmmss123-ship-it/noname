@@ -27,10 +27,7 @@ from game_logic import (
 from telegram_auth import validate_telegram_init_data, get_bot_token
 from websocket_manager import manager
 from balance_manager import BalanceManager
-from blockchain_integration import (
-    initialize_real_blockchain_services, wallet_manager,
-    deposit_monitor, withdrawal_processor
-)
+import blockchain_integration
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
