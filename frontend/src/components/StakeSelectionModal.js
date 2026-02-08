@@ -7,7 +7,7 @@ import { X, Target, AlertCircle } from 'lucide-react';
 import { toast } from 'sonner';
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
-const API = ` USDT{BACKEND_URL}/api`;
+const API = `${BACKEND_URL}/api`;
 
 function StakeSelectionModal({ isOpen, onClose, userBalance }) {
   const { user } = useContext(AppContext);
@@ -37,14 +37,14 @@ function StakeSelectionModal({ isOpen, onClose, userBalance }) {
     setIsJoining(true);
 
     try {
-      const response = await axios.post(` USDT{API}/matchmaking/staked/join`, {
+      const response = await axios.post(`${API}/matchmaking/staked/join`, {
         telegram_id: user.telegram_id,
         stake_amount: stakeAmount
       });
 
       if (response.data.status === 'matched') {
-        toast.success(`Match found! Stake:  USDT USDT{stakeAmount.toFixed(2)}`);
-        navigate(`/game/ USDT{response.data.game_id}`);
+        toast.success(`Match found! Stake:  USDT${stakeAmount.toFixed(2)}`);
+        navigate(`/game/${response.data.game_id}`);
       } else if (response.data.status === 'waiting') {
         toast.info('Searching for opponent...');
         navigate('/matchmaking-staked', { state: { stakeAmount } });
@@ -109,7 +109,7 @@ function StakeSelectionModal({ isOpen, onClose, userBalance }) {
               Your Balance
             </span>
             <span className="text-xl font-bold text-[var(--secondary)]">
-               USDT{userBalance.toFixed(2)}
+              ${userBalance.toFixed(2)}
             </span>
           </div>
         </div>
@@ -125,14 +125,14 @@ function StakeSelectionModal({ isOpen, onClose, userBalance }) {
                 key={stake}
                 onClick={() => handleStakeSelect(stake)}
                 disabled={stake > userBalance}
-                className={`py-3 px-4 rounded-lg font-bold transition-all  USDT{
+                className={`py-3 px-4 rounded-lg font-bold transition-all ${
                   selectedStake === stake.toString()
                     ? 'bg-[var(--secondary)] text-white scale-105'
                     : 'bg-[var(--primary)] text-[var(--text-primary)] hover:bg-[var(--primary-hover)]'
                 } disabled:opacity-30 disabled:cursor-not-allowed`}
-                data-testid={`stake- USDT{stake}`}
+                data-testid={`stake-${stake}`}
               >
-                 USDT{stake}.00
+                ${stake}.00
               </button>
             ))}
           </div>
@@ -160,7 +160,7 @@ function StakeSelectionModal({ isOpen, onClose, userBalance }) {
             />
           </div>
           <p className="text-xs text-[var(--text-secondary)] mt-1">
-            Min: 1 USDT.00 • Max:  USDT{userBalance.toFixed(2)}
+            Min: 1 USDT.00 • Max: ${userBalance.toFixed(2)}
           </p>
         </div>
 
