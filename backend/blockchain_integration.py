@@ -30,8 +30,8 @@ USDT_CONTRACT_ADDRESS = os.environ.get('USDT_CONTRACT_ADDRESS', '0x55d398326f990
 MIN_CONFIRMATIONS = int(os.environ.get('MIN_CONFIRMATIONS', 1))
 WALLET_ENCRYPTION_KEY = os.environ.get('WALLET_ENCRYPTION_KEY', 'L1VYae2Q5_zPzEts95Qz5y7cNQxGYBk2Lzb_ZORVAyc=')
 
-# Initialize Web3
-web3 = Web3(Web3.HTTPProvider(QUICKNODE_URL))
+# Initialize Web3 with timeout
+web3 = Web3(Web3.HTTPProvider(QUICKNODE_URL, request_kwargs={'timeout': 10}))
 web3.middleware_onion.inject(geth_poa_middleware, layer=0)  # Required for BSC
 
 # USDT ABI (minimal - only what we need)
