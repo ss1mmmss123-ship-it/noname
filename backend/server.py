@@ -27,7 +27,6 @@ from game_logic import (
 from telegram_auth import validate_telegram_init_data, get_bot_token
 from websocket_manager import manager
 from balance_manager import BalanceManager
-import blockchain_integration
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
@@ -51,8 +50,6 @@ staked_queues = {}  # stake_amount -> [telegram_ids]
 # Initialize balance manager
 balance_mgr = BalanceManager(db)
 
-# Initialize REAL blockchain services (BSC Mainnet)
-blockchain_integration.initialize_real_blockchain_services(db, balance_mgr)
 
 # Configure logging
 
@@ -553,48 +550,46 @@ async def get_stats(telegram_id: int):
 
 
 # ==================== BALANCE & TRANSACTIONS ====================
-# NOTE: Demo deposit/withdraw endpoints DISABLED
-# Use REAL blockchain endpoints only:
-# - GET /api/wallet/address/{telegram_id} - Get deposit address
-# - POST /api/blockchain/check-deposits - Process deposits
-# - POST /api/balance/withdraw-usdt-real - Real withdrawals
 
 @api_router.get("/balance/{telegram_id}")
-async def get_real_balance(telegram_id: int):
-    """Get user's current REAL balance (synced from blockchain)"""
-    # Sync from blockchain to ensure accuracy
-    success, balance = await wallet_manager.sync_balance_from_blockchain(telegram_id)
-    
-    if not success:
-        # Return database balance if sync fails
-        balance = await balance_mgr.get_balance(telegram_id)
-    
+async def get_balance(telegram_id: int):
+    """Get user's current balance"""
+    balance = await balance_mgr.get_balance(telegram_id)
+
     return {
         "telegram_id": telegram_id,
-        "balance": balance,
-        "source": "blockchain",
-        "network": "bsc_mainnet"
+        "balance": balance
     }
 
 
-# DEMO ENDPOINTS DISABLED - Use real blockchain integration
-# Old endpoints kept for compatibility but return error
 @api_router.post("/balance/deposit")
-async def deposit_disabled(request: DepositRequest):
-    """DISABLED: Use real USDT deposits via blockchain"""
-    raise HTTPException(
-        status_code=403,
-        detail="Demo deposits disabled. Send real USDT to your wallet address. Get it via GET /api/wallet/address/{telegram_id}"
-    )
+async def deposit(request: DepositRequest):
+    """Deposit funds into user balance"""
+    success, message, transaction = await balance_mgr.deposit(request.telegram_id, request.amount)
+
+    if not success:
+        raise HTTPException(status_code=400, detail=message)
+
+    return {
+        "success": True,
+        "message": message,
+        "transaction": transaction.model_dump() if transaction else None
+    }
 
 
 @api_router.post("/balance/withdraw")
-async def withdraw_disabled(request: DepositRequest):
-    """DISABLED: Use real USDT withdrawals"""
-    raise HTTPException(
-        status_code=403,
-        detail="Demo withdrawals disabled. Use POST /api/balance/withdraw-usdt-real for real USDT withdrawals"
-    )
+async def withdraw(request: DepositRequest):
+    """Withdraw funds from user balance"""
+    success, message, transaction = await balance_mgr.withdraw(request.telegram_id, request.amount)
+
+    if not success:
+        raise HTTPException(status_code=400, detail=message)
+
+    return {
+        "success": True,
+        "message": message,
+        "transaction": transaction.model_dump() if transaction else None
+    }
 
 
 @api_router.get("/balance/history/{telegram_id}")
@@ -831,102 +826,6 @@ async def websocket_endpoint(websocket: WebSocket, game_id: str, telegram_id: in
         logger.info(f"WebSocket disconnected: {telegram_id} from game {game_id}")
     except Exception as e:
         logger.error(f"WebSocket error: {e}")
-
-
-# ==================== REAL BLOCKCHAIN INTEGRATION (BSC MAINNET) ====================
-
-@api_router.get("/wallet/address/{telegram_id}")
-async def get_real_wallet_address(telegram_id: int):
-    """Get or create user's REAL USDT wallet on BSC"""
-    success, address, error = await blockchain_integration.wallet_manager.generate_user_wallet(telegram_id)
-    
-    if success:
-        # Sync balance from blockchain
-        await blockchain_integration.wallet_manager.sync_balance_from_blockchain(telegram_id)
-        
-        return {
-            "success": True,
-            "address": address,
-            "network": "bsc_mainnet",
-            "usdt_contract": "0x55d398326f99059fF775485246999027B3197955",
-            "explorer_url": f"https://bscscan.com/address/{address}"
-        }
-    else:
-        raise HTTPException(status_code=500, detail=error)
-
-
-@api_router.post("/blockchain/check-deposits")
-async def check_pending_deposits():
-    """Check for pending USDT deposits"""
-    deposits = await blockchain_integration.deposit_monitor.check_pending_deposits()
-    return {
-        "deposits_found": len(deposits),
-        "deposits": deposits
-    }
-
-
-@api_router.post("/balance/withdraw-usdt-real")
-async def withdraw_real_usdt(request: dict):
-    """Withdraw REAL USDT to external wallet address (BSC)"""
-    telegram_id = request.get('telegram_id')
-    amount = request.get('amount')
-    destination_address = request.get('destination_address')
-    
-    if not all([telegram_id, amount, destination_address]):
-        raise HTTPException(status_code=400, detail="Missing required fields")
-    
-    success, message, tx_hash = await blockchain_integration.withdrawal_processor.process_withdrawal(
-        telegram_id=telegram_id,
-        amount=amount,
-        destination_address=destination_address
-    )
-    
-    if success:
-        return {
-            "success": True,
-            "message": message,
-            "tx_hash": tx_hash,
-            "explorer_url": f"https://bscscan.com/tx/{tx_hash}",
-            "network": "bsc_mainnet"
-        }
-    else:
-        raise HTTPException(status_code=400, detail=message)
-
-
-@api_router.get("/balance/sync-from-blockchain/{telegram_id}")
-async def sync_balance_from_blockchain(telegram_id: int):
-    """Manually sync user's balance from blockchain"""
-    success, balance = await blockchain_integration.wallet_manager.sync_balance_from_blockchain(telegram_id)
-    
-    if success:
-        return {
-            "success": True,
-            "balance": balance,
-            "source": "blockchain",
-            "network": "bsc_mainnet"
-        }
-    else:
-        raise HTTPException(status_code=500, detail="Failed to sync balance")
-
-
-@api_router.get("/wallet/blockchain-balance/{telegram_id}")
-async def get_real_blockchain_balance(telegram_id: int):
-    """Get user's REAL USDT balance directly from blockchain"""
-    wallet = await blockchain_integration.wallet_manager.get_user_wallet(telegram_id)
-    
-    if not wallet:
-        raise HTTPException(status_code=404, detail="Wallet not found")
-    
-    balance = await blockchain_integration.wallet_manager.get_wallet_balance_from_blockchain(wallet['address'])
-    
-    return {
-        "telegram_id": telegram_id,
-        "balance": balance,
-        "currency": "USDT",
-        "source": "blockchain",
-        "network": "bsc_mainnet",
-        "contract": "0x55d398326f99059fF775485246999027B3197955"
-    }
 
 
 # Include the router in the main app

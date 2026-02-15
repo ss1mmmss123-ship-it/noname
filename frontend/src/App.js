@@ -61,15 +61,9 @@ function AppWrapper() {
       const response = await axios.post(`${API}/auth/telegram`, authData);
       setUser(response.data.user);
       
-      // Generate wallet if doesn't exist (no balance initialization)
-      try {
-        await axios.get(`${API}/wallet/address/${tgUser.id}`);
-      } catch (error) {
-        console.log('Wallet generation will happen on first access');
-      }
     } catch (error) {
       console.error('Authentication error:', error);
-      // Set demo user anyway for development (NO BALANCE INIT)
+      // Set demo user anyway for development
       setUser({
         telegram_id: 123456789,
         username: 'demo_user',
@@ -77,7 +71,7 @@ function AppWrapper() {
         games_played: 0,
         games_won: 0,
         games_lost: 0,
-        balance: 0  // Start with 0 - must deposit real USDT
+        balance: 0
       });
     } finally {
       setLoading(false);

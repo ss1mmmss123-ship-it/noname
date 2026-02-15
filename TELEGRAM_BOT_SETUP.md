@@ -38,7 +38,7 @@ Follow these steps to set up your Telegram bot and enable the Durak Mini App:
    
    **Web App URL**: Your frontend URL
    ```
-   https://durak-pvp-game.preview.emergentagent.com
+   http://localhost:3000
    ```
    
    **Short name**: `durak` (used in direct links)
@@ -143,7 +143,7 @@ bot.command('start', (ctx) => {
           [
             {
               text: '🎮 Play Durak',
-              web_app: { url: 'https://durak-pvp-game.preview.emergentagent.com' }
+              web_app: { url: 'http://localhost:3000' }
             }
           ],
           [
@@ -185,7 +185,7 @@ bot.action('stats', (ctx) => {
           [
             {
               text: '🎮 Open Game',
-              web_app: { url: 'https://durak-pvp-game.preview.emergentagent.com' }
+              web_app: { url: 'http://localhost:3000' }
             }
           ]
         ]

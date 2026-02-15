@@ -6,7 +6,7 @@ import json
 from datetime import datetime
 
 class DurakAPITester:
-    def __init__(self, base_url="https://durak-pvp-game.preview.emergentagent.com"):
+    def __init__(self, base_url="http://localhost:3000"):
         self.base_url = base_url
         self.api = f"{base_url}/api"
         self.tests_run = 0

@@ -53,7 +53,7 @@ A full-stack web application for the classic Russian card game "Durak" designed 
    - **Demo GIF**: (Optional) Upload a game demo
    - **Web App URL**: Your deployed frontend URL
      ```
-     https://durak-pvp-game.preview.emergentagent.com
+     http://localhost:3000
      ```
 
 ### Step 3: Add Bot Token to Backend
@@ -313,9 +313,9 @@ sudo supervisorctl restart frontend
 
 ## 🚀 Deployment
 
-The app is already configured for deployment on Emergent platform:
+The app is already configured for deployment on your hosting platform:
 
-- **Frontend URL**: `https://durak-pvp-game.preview.emergentagent.com`
+- **Frontend URL**: `http://localhost:3000`
 - **Backend URL**: Automatically routed via `/api` prefix
 - **MongoDB**: Use MongoDB Atlas connection string
 
