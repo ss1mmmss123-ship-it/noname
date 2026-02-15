@@ -27,6 +27,7 @@ from game_logic import (
 from telegram_auth import validate_telegram_init_data, get_bot_token
 from websocket_manager import manager
 from balance_manager import BalanceManager
+import blockchain_integration
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
@@ -49,6 +50,7 @@ staked_queues = {}  # stake_amount -> [telegram_ids]
 
 # Initialize balance manager
 balance_mgr = BalanceManager(db)
+blockchain_enabled = blockchain_integration.initialize_blockchain_services(db, balance_mgr)
 
 
 # Configure logging
@@ -827,6 +829,85 @@ async def websocket_endpoint(websocket: WebSocket, game_id: str, telegram_id: in
     except Exception as e:
         logger.error(f"WebSocket error: {e}")
 
+
+
+# ==================== OPTIONAL BLOCKCHAIN INTEGRATION ====================
+
+def _ensure_blockchain_enabled():
+    if not blockchain_enabled:
+        raise HTTPException(status_code=503, detail="Blockchain integration is disabled")
+
+
+@api_router.get("/wallet/address/{telegram_id}")
+async def get_wallet_address(telegram_id: int):
+    _ensure_blockchain_enabled()
+
+    success, address, error = await blockchain_integration.wallet_manager.generate_user_wallet(telegram_id)
+    if not success:
+        raise HTTPException(status_code=500, detail=error or "Could not create wallet")
+
+    await blockchain_integration.wallet_manager.sync_balance_from_blockchain(telegram_id)
+    return {
+        "success": True,
+        "address": address,
+        "network": "bsc_mainnet",
+        "contract": blockchain_integration.USDT_CONTRACT_ADDRESS,
+    }
+
+
+@api_router.post("/blockchain/check-deposits")
+async def check_pending_deposits():
+    _ensure_blockchain_enabled()
+    deposits = await blockchain_integration.deposit_monitor.check_pending_deposits()
+    return {"deposits_found": len(deposits), "deposits": deposits}
+
+
+@api_router.post("/balance/withdraw-usdt-real")
+async def withdraw_real_usdt(request: dict):
+    _ensure_blockchain_enabled()
+
+    telegram_id = request.get("telegram_id")
+    amount = request.get("amount")
+    destination_address = request.get("destination_address")
+    if not all([telegram_id, amount, destination_address]):
+        raise HTTPException(status_code=400, detail="Missing required fields")
+
+    success, message, tx_hash = await blockchain_integration.withdrawal_processor.process_withdrawal(
+        telegram_id=telegram_id, amount=amount, destination_address=destination_address
+    )
+    if not success:
+        raise HTTPException(status_code=400, detail=message)
+
+    return {"success": True, "message": message, "tx_hash": tx_hash}
+
+
+@api_router.get("/balance/sync-from-blockchain/{telegram_id}")
+async def sync_balance_from_blockchain(telegram_id: int):
+    _ensure_blockchain_enabled()
+
+    success, balance = await blockchain_integration.wallet_manager.sync_balance_from_blockchain(telegram_id)
+    if not success:
+        raise HTTPException(status_code=500, detail="Failed to sync balance")
+
+    return {"success": True, "balance": balance, "source": "blockchain"}
+
+
+@api_router.get("/wallet/blockchain-balance/{telegram_id}")
+async def get_wallet_blockchain_balance(telegram_id: int):
+    _ensure_blockchain_enabled()
+
+    wallet = await blockchain_integration.wallet_manager.get_user_wallet(telegram_id)
+    if not wallet:
+        raise HTTPException(status_code=404, detail="Wallet not found")
+
+    balance = await blockchain_integration.wallet_manager.get_wallet_balance_from_blockchain(wallet["address"])
+    return {
+        "telegram_id": telegram_id,
+        "wallet_address": wallet["address"],
+        "balance": balance,
+        "currency": "USDT",
+        "source": "blockchain",
+    }
 
 # Include the router in the main app
 app.include_router(api_router)
