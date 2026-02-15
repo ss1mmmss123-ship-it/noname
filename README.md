@@ -1,367 +1,113 @@
-# Durak Telegram Mini App
+# Durak Telegram Mini App (Independent Edition)
 
-A full-stack web application for the classic Russian card game "Durak" designed as a Telegram Mini App.
+Aplicație full-stack independentă (fără SDK/servicii externe), compusă din:
+- **Frontend React** (Telegram WebApp)
+- **Backend FastAPI**
+- **MongoDB**
+- **Integrare blockchain opțională** (Web3, fără servicii externe)
 
-## 🎮 Game Features
+## Structura proiectului
 
-- **2-Player PvP**: Real-time matchmaking and gameplay
-- **Authentic Durak Rules**: Standard 36-card deck with proper game logic
-- **Elegant UI**: Classic card table design with emerald felt and gold accents
-- **Player Statistics**: Track wins, losses, and win rate
-- **Mobile-First**: Optimized for Telegram mobile experience
-- **Server-Side Validation**: Anti-cheat measures with backend game state authority
+```text
+noname/
+├── backend/
+│   ├── server.py
+│   ├── game_logic.py
+│   ├── models.py
+│   ├── balance_manager.py
+│   ├── websocket_manager.py
+│   ├── telegram_auth.py
+│   ├── blockchain_integration.py
+│   ├── requirements.txt
+│   └── .env.example
+├── frontend/
+│   ├── src/
+│   │   ├── App.js
+│   │   ├── components/
+│   │   ├── hooks/
+│   │   └── lib/
+│   ├── public/
+│   ├── package.json
+│   ├── craco.config.js
+│   └── .env.example
+├── TELEGRAM_BOT_SETUP.md
+└── backend_test.py
+```
 
-## 🛠️ Tech Stack
+## Cerințe
 
-### Backend
-- **FastAPI** - High-performance Python web framework
-- **MongoDB** - NoSQL database for users and games
-- **Motor** - Async MongoDB driver
-- **Pydantic** - Data validation
+- Python 3.10+
+- Node.js 18+ / Yarn 1.x
+- MongoDB local sau Atlas
 
-### Frontend
-- **React 19** - UI framework
-- **Tailwind CSS** - Styling
-- **Framer Motion** - Animations
-- **Telegram WebApp SDK** - Telegram integration
-- **Axios** - HTTP client
-- **Sonner** - Toast notifications
+## Rulare locală
 
-### Telegram Bot
-- Instructions provided for bot setup
-- WebApp button integration
-
-## 📱 Telegram Mini App Setup
-
-### Step 1: Create Telegram Bot
-
-1. Open Telegram and search for [@BotFather](https://t.me/BotFather)
-2. Send `/newbot` command
-3. Follow the prompts:
-   - Choose a name (e.g., "Durak Game")
-   - Choose a username (e.g., "DurakPvPBot")
-4. Save your **Bot Token** - you'll need this!
-
-### Step 2: Configure Web App
-
-1. Send `/newapp` to BotFather
-2. Select your bot
-3. Provide:
-   - **Title**: Durak Card Game
-   - **Description**: Play the classic Russian card game Durak with friends!
-   - **Photo**: Upload a 640x360 PNG game icon
-   - **Demo GIF**: (Optional) Upload a game demo
-   - **Web App URL**: Your deployed frontend URL
-     ```
-     https://durak-pvp-game.preview.emergentagent.com
-     ```
-
-### Step 3: Add Bot Token to Backend
-
-1. Edit `/app/backend/.env`:
-   ```bash
-   TELEGRAM_BOT_TOKEN=your_bot_token_here
-   ```
-
-2. Restart the backend:
-   ```bash
-   sudo supervisorctl restart backend
-   ```
-
-### Step 4: Test Your Mini App
-
-1. Open your bot in Telegram
-2. Send `/start` command
-3. Click the "Play Durak" button that appears
-4. The game should open in Telegram's WebApp viewer
-
-## 📦 MongoDB Atlas Setup
-
-### Create Free Cluster
-
-1. Go to [MongoDB Atlas](https://www.mongodb.com/cloud/atlas)
-2. Sign up or log in
-3. Click "Build a Database"
-4. Choose **FREE** tier (M0)
-5. Select a cloud provider and region close to your users
-6. Name your cluster (e.g., "DurakGame")
-
-### Configure Access
-
-1. **Database Access**:
-   - Go to "Database Access" in left menu
-   - Click "Add New Database User"
-   - Choose "Password" authentication
-   - Create username and secure password
-   - Set privileges to "Read and write to any database"
-
-2. **Network Access**:
-   - Go to "Network Access" in left menu
-   - Click "Add IP Address"
-   - Click "Allow Access from Anywhere" (for development)
-   - For production, add your server's IP
-
-### Get Connection String
-
-1. Go to "Database" in left menu
-2. Click "Connect" on your cluster
-3. Choose "Connect your application"
-4. Copy the connection string:
-   ```
-   mongodb+srv://username:<password>@cluster0.xxxxx.mongodb.net/?retryWrites=true&w=majority
-   ```
-5. Replace `<password>` with your actual password
-6. Replace `username` if needed
-
-### Update Backend Configuration
-
-1. Edit `/app/backend/.env`:
-   ```bash
-   MONGO_URL="mongodb+srv://username:password@cluster0.xxxxx.mongodb.net/?retryWrites=true&w=majority"
-   DB_NAME="durak_game"
-   ```
-
-2. Restart backend:
-   ```bash
-   sudo supervisorctl restart backend
-   ```
-
-## 🚀 Local Development
-
-### Prerequisites
-- Python 3.9+
-- Node.js 16+
-- MongoDB (local or Atlas)
-
-### Backend Setup
+### 1) Backend (FastAPI)
 
 ```bash
-cd /app/backend
-
-# Install dependencies
+cd backend
+python -m venv .venv
+source .venv/bin/activate
 pip install -r requirements.txt
-
-# Configure .env file
-# Edit .env with your MongoDB URL and bot token
-
-# Backend runs automatically via supervisor
-# Check status: sudo supervisorctl status backend
-# View logs: tail -f /var/log/supervisor/backend.*.log
+cp .env.example .env
+uvicorn server:app --host 0.0.0.0 --port 8000 --reload
 ```
 
-### Frontend Setup
+### 2) Frontend (React)
 
 ```bash
-cd /app/frontend
-
-# Install dependencies
+cd frontend
+cp .env.example .env
 yarn install
-
-# Frontend runs automatically via supervisor
-# Check status: sudo supervisorctl status frontend
-# View logs: tail -f /var/log/supervisor/frontend.*.log
+yarn start
 ```
 
-## 🎮 Game Rules
+Frontend: `http://localhost:3000`  
+Backend API: `http://localhost:8000/api`
 
-### Objective
-Avoid being the last player with cards. The last player is the "Durak" (fool).
+## Variabile de mediu
 
-### Setup
-- 36-card deck (6 through Ace, all suits)
-- Each player gets 6 cards
-- Bottom card determines trump suit
+### Backend (`backend/.env`)
 
-### Gameplay
-1. **Attack**: Play a card to attack
-2. **Defend**: Beat attack card with higher same suit or trump
-3. **Take**: If can't defend, take all cards
-4. **Pass**: After successful defense, attacker can pass
+- `MONGO_URL`
+- `DB_NAME`
+- `CORS_ORIGINS`
+- `TELEGRAM_BOT_TOKEN`
 
-### Card Ranking
-6 < 7 < 8 < 9 < 10 < J < Q < K < A
+### Frontend (`frontend/.env`)
 
-Trump cards beat all non-trump cards.
+- `REACT_APP_BACKEND_URL=http://localhost:8000`
 
-### Winning
-First player to run out of cards (when deck is empty) wins!
+## Integrare blockchain (opțional)
 
-## 📚 API Endpoints
+Există integrare blockchain Web3 în `backend/blockchain_integration.py`.
 
-### Authentication
-- `POST /api/auth/telegram` - Authenticate Telegram user
+Activezi cu:
+- `BLOCKCHAIN_ENABLED=true`
+- `BLOCKCHAIN_RPC_URL=<rpc-url>`
+- `USDT_CONTRACT_ADDRESS=<contract>`
+- `CHAIN_ID=<chain-id>`
+- `WALLET_ENCRYPTION_KEY=<secret>`
 
-### Matchmaking
-- `POST /api/matchmaking/join` - Join matchmaking queue
-- `GET /api/matchmaking/status/{telegram_id}` - Check matchmaking status
-- `POST /api/matchmaking/leave` - Leave queue
+Dacă `BLOCKCHAIN_ENABLED=false`, aplicația rulează doar cu balans intern.
 
-### Game
-- `GET /api/game/{game_id}` - Get game state
-- `POST /api/game/{game_id}/attack` - Play attack card
-- `POST /api/game/{game_id}/defend` - Play defense card
-- `POST /api/game/{game_id}/take` - Take cards from table
-- `POST /api/game/{game_id}/pass` - Pass turn
+## Endpoints principale
 
-### Statistics
-- `GET /api/stats/{telegram_id}` - Get user statistics
+- `POST /api/auth/telegram`
+- `GET /api/balance/{telegram_id}`
+- `POST /api/balance/deposit`
+- `POST /api/balance/withdraw`
+- `POST /api/matchmaking/join`
+- `GET /api/matchmaking/status/{telegram_id}`
 
-## 🗄️ Database Schema
+### Endpoints blockchain (doar dacă e activ)
 
-### Users Collection
-```json
-{
-  "telegram_id": 123456789,
-  "username": "player1",
-  "first_name": "John",
-  "last_name": "Doe",
-  "photo_url": "https://...",
-  "games_played": 10,
-  "games_won": 6,
-  "games_lost": 4,
-  "created_at": "2024-01-01T00:00:00Z"
-}
-```
+- `GET /api/wallet/address/{telegram_id}`
+- `POST /api/blockchain/check-deposits`
+- `POST /api/balance/withdraw-usdt-real`
+- `GET /api/balance/sync-from-blockchain/{telegram_id}`
+- `GET /api/wallet/blockchain-balance/{telegram_id}`
 
-### Games Collection
-```json
-{
-  "game_id": "uuid",
-  "players": [
-    {
-      "telegram_id": 123456789,
-      "username": "player1",
-      "first_name": "John",
-      "hand": [{"suit": "hearts", "rank": "A"}],
-      "is_attacker": true
-    }
-  ],
-  "deck": [{"suit": "spades", "rank": "K"}],
-  "trump_card": {"suit": "diamonds", "rank": "7"},
-  "trump_suit": "diamonds",
-  "table": [
-    {
-      "attack_card": {"suit": "hearts", "rank": "9"},
-      "defense_card": {"suit": "hearts", "rank": "K"}
-    }
-  ],
-  "state": "in_progress",
-  "current_turn": 0,
-  "waiting_for_defense": false,
-  "winner_id": null,
-  "loser_id": null,
-  "created_at": "2024-01-01T00:00:00Z",
-  "updated_at": "2024-01-01T00:10:00Z"
-}
-```
+## Telegram setup
 
-## 🔒 Security Features
-
-- Server-side game state authority
-- Telegram initData validation (production)
-- Hidden opponent hands in API responses
-- Move validation on backend
-- Anti-cheat measures
-
-## 🎨 Design System
-
-### Theme: "The Emerald Room"
-- **Primary**: Deep emerald green (#064E3B)
-- **Secondary**: Antique gold (#B45309)
-- **Accent**: Crimson (#9F1239)
-- **Background**: Dark forest (#022C22)
-
-### Typography
-- **Headings**: Playfair Display (serif)
-- **Body**: Manrope (sans-serif)
-
-### Features
-- Felt texture overlay
-- Card lift animations
-- Smooth transitions
-- Mobile-first responsive design
-
-## 🛡️ Troubleshooting
-
-### Backend not starting
-```bash
-# Check logs
-tail -n 100 /var/log/supervisor/backend.err.log
-
-# Restart backend
-sudo supervisorctl restart backend
-```
-
-### Frontend not loading
-```bash
-# Check logs
-tail -n 100 /var/log/supervisor/frontend.err.log
-
-# Restart frontend
-sudo supervisorctl restart frontend
-```
-
-### MongoDB connection issues
-- Verify connection string in `/app/backend/.env`
-- Check Network Access whitelist in MongoDB Atlas
-- Ensure password doesn't contain special characters (or URL encode them)
-
-### Telegram WebApp not opening
-- Verify Web App URL in BotFather is correct
-- Check that frontend is accessible via HTTPS
-- Clear Telegram cache and try again
-
-## 🚀 Deployment
-
-The app is already configured for deployment on Emergent platform:
-
-- **Frontend URL**: `https://durak-pvp-game.preview.emergentagent.com`
-- **Backend URL**: Automatically routed via `/api` prefix
-- **MongoDB**: Use MongoDB Atlas connection string
-
-### Production Checklist
-
-- [ ] Set up MongoDB Atlas cluster
-- [ ] Update `MONGO_URL` in backend `.env`
-- [ ] Create Telegram bot with BotFather
-- [ ] Configure Web App URL in BotFather
-- [ ] Add bot token to backend `.env`
-- [ ] Test end-to-end gameplay
-- [ ] Monitor logs for errors
-
-## 🎯 Roadmap
-
-### Future Enhancements
-- [ ] WebSocket for real-time updates (instead of polling)
-- [ ] Spectator mode
-- [ ] Game history and replays
-- [ ] Achievements and badges
-- [ ] Leaderboard
-- [ ] Friend challenges
-- [ ] Sound effects toggle
-- [ ] Multiple game modes
-- [ ] Tournaments
-- [ ] In-game chat
-
-### Monetization (Placeholder)
-- Coins system integration ready
-- Paid matches framework
-- Ad placement positions defined
-
-## 📝 License
-
-MIT License - Feel free to use and modify
-
-## 👥 Support
-
-For issues or questions:
-- Check troubleshooting section
-- Review MongoDB Atlas setup
-- Verify Telegram bot configuration
-- Check backend/frontend logs
-
----
-
-**Built with ♥️ as a Telegram Mini App**
-
-**Game On! 🎲**
+Vezi `TELEGRAM_BOT_SETUP.md`.

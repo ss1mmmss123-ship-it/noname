@@ -2,8 +2,7 @@ import React, { useContext, useEffect, useState } from 'react';
 import { AppContext } from '../App';
 import axios from 'axios';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Coins, Plus, Minus } from 'lucide-react';
-import { toast } from 'sonner';
+import { Coins } from 'lucide-react';
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
@@ -37,13 +36,6 @@ function BalanceDisplay({ onDepositClick }) {
       setIsLoading(false);
     } catch (error) {
       console.error('Failed to fetch balance:', error);
-      // Try syncing from blockchain
-      try {
-        const syncResponse = await axios.get(`${API}/balance/sync-from-blockchain/${user.telegram_id}`);
-        setBalance(syncResponse.data.balance);
-      } catch (syncError) {
-        console.error('Failed to sync from blockchain:', syncError);
-      }
       setIsLoading(false);
     }
   };
@@ -67,7 +59,7 @@ function BalanceDisplay({ onDepositClick }) {
         <div className="flex flex-col">
           <span className="text-xs text-[var(--text-secondary)] uppercase tracking-widest">Balance</span>
           <span className="text-lg font-bold text-[var(--secondary)]">
-            {isLoading ? '...' : `${balance.toFixed(2)} USDT`}
+            {isLoading ? '...' : `${balance.toFixed(2)} credits`}
           </span>
         </div>
         
@@ -81,7 +73,7 @@ function BalanceDisplay({ onDepositClick }) {
                 balanceChange > 0 ? 'text-green-400' : 'text-red-400'
               }`}
             >
-              {balanceChange > 0 ? '+' : ''}{balanceChange.toFixed(2)} USDT
+              {balanceChange > 0 ? '+' : ''}{balanceChange.toFixed(2)} credits
             </motion.div>
           )}
         </AnimatePresence>
